@@ -5,3 +5,8 @@
 *.ico -text
 *.gif -text
 *.webp -text
+
+# 将 README 和各级目录下的 Markdown 纳入 GitHub 语言统计
+*.md linguist-language=Markdown linguist-detectable=true linguist-documentation=false
+*.MD linguist-language=Markdown linguist-detectable=true linguist-documentation=false
+*.markdown linguist-language=Markdown linguist-detectable=true linguist-documentation=false

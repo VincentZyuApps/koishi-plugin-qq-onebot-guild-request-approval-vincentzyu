@@ -30,22 +30,57 @@
 
 ## 🚀 快速上手
 
-1. 在 Koishi 启用数据库服务、对应适配器和本插件，让机器人担任目标群的管理员。
-2. **QQ** 需接收入群申请事件并能在原群主动发消息。使用按钮时请订阅 `INTERACTIONS`。**OneBot** 需协议端上报加群请求并支持 `set_group_add_request`。
-3. 在群里发 `@机器人 入群审批 状态`，检查本群是否启用、自己能否审批。群主和群管理员不会自动获得插件权限。
+1. **接入 QQ 或 OneBot。** 在 Koishi 启用 `adapter-qq-crack`（QQ 官方机器人）或 `adapter-onebot`（OneBot 11），启用数据库服务和本插件，并将机器人设为目标群管理员。
+2. **检查群和审核权限。** 在目标群发送 `@机器人 入群审批 状态`，确认本群已启用、自己有审批权限。群主和群管理员不会自动获得插件权限。
+
+### 🔗 两个平台和 Satori 的对应关系
+
+两个适配器都把入群申请转成 `guild-member-request`。插件校验审核人权限后，调用同一个审批方法，由适配器向各自平台提交结果。点击表中链接可查看对应提交的源码。
+
+| 功能 | QQ 官方机器人 · adapter-qq-crack | OneBot 11 · adapter-onebot | Koishi / Satori |
+| --- | --- | --- | --- |
+| 接收申请 | [`GROUP_JOIN_REQUEST`][qq-request] | [`request.group.add`][ob-request] | [`guild-member-request`][satori-request] |
+| 申请标识 | [`join_request_id`][qq-request-id] | [`flag`][ob-flag] | [`session.messageId`][satori-id] |
+| 发送通知 | [`internal.sendMessage()`][qq-send] | [`send_group_msg`][ob-send] | [`bot.sendMessage()`][satori-send] |
+| 接收群消息 | [`GROUP_AT_MESSAGE_CREATE` / `GROUP_MESSAGE_CREATE`][qq-group] | [`message.group`][ob-group] | [`message`][satori-message] |
+| 接收按钮 | [`INTERACTION_CREATE`][qq-button] | [本插件未使用按钮][plugin-buttons]，可用 [`reply`][ob-reply] 引用通知 | [`interaction/button`][satori-button] |
+| 提交审批 | [`internal.approveJoinRequest()`][qq-approve] | [`set_group_add_request`][ob-approve] | [`bot.handleGuildMemberRequest()`][satori-approve] |
+
+- 🐧 **QQ** 需能在原群主动发消息。请在适配器中订阅 `GROUP_MEMBER_EVENT` 接收入群申请、`GROUP_AND_C2C_EVENT` 接收群消息。使用按钮时还需订阅 `INTERACTIONS`。表中的 `internal` 方法链接到 QQ 的 HTTP 接口定义。
+- 💬 **OneBot 11** 需协议端上报加群请求和群消息，并支持表中的发送、审批操作。`request.group.add` 是三个字段的简写，即 `post_type=request`、`request_type=group`、`sub_type=add`。
+
+[qq-request]: https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/d2f5a85eae27d7a4b5ded7e7debf9e70b536164a/src/utils.ts#L539-L541
+[qq-request-id]: https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/d2f5a85eae27d7a4b5ded7e7debf9e70b536164a/src/utils.ts#L549
+[qq-send]: https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/d2f5a85eae27d7a4b5ded7e7debf9e70b536164a/src/internal/group.ts#L78-L80
+[qq-group]: https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/d2f5a85eae27d7a4b5ded7e7debf9e70b536164a/src/utils.ts#L480-L493
+[qq-button]: https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/d2f5a85eae27d7a4b5ded7e7debf9e70b536164a/src/utils.ts#L562-L566
+[qq-approve]: https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/d2f5a85eae27d7a4b5ded7e7debf9e70b536164a/src/internal/group.ts#L136-L138
+[ob-request]: https://github.com/koishijs/koishi-plugin-adapter-onebot/blob/b9d3c3ccfcdab46a13edbe75a15c10251db41b5b/src/utils.ts#L214-L224
+[ob-flag]: https://github.com/koishijs/koishi-plugin-adapter-onebot/blob/b9d3c3ccfcdab46a13edbe75a15c10251db41b5b/src/utils.ts#L216
+[ob-send]: https://github.com/koishijs/koishi-plugin-adapter-onebot/blob/b9d3c3ccfcdab46a13edbe75a15c10251db41b5b/src/types.ts#L638
+[ob-group]: https://github.com/koishijs/koishi-plugin-adapter-onebot/blob/b9d3c3ccfcdab46a13edbe75a15c10251db41b5b/src/utils.ts#L183-L201
+[ob-reply]: https://github.com/koishijs/koishi-plugin-adapter-onebot/blob/b9d3c3ccfcdab46a13edbe75a15c10251db41b5b/src/utils.ts#L103-L106
+[ob-approve]: https://github.com/koishijs/koishi-plugin-adapter-onebot/blob/b9d3c3ccfcdab46a13edbe75a15c10251db41b5b/src/types.ts#L655
+[plugin-buttons]: https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/2d25214a158c474a4eb741a786d3b03f755b03d8/src/commands.ts#L23-L27
+[satori-request]: https://github.com/satorijs/satori/blob/fa5ec61ac75c4fc3b204b5e2d01442f4bb29f410/packages/core/src/index.ts#L68
+[satori-id]: https://github.com/satorijs/satori/blob/fa5ec61ac75c4fc3b204b5e2d01442f4bb29f410/packages/core/src/session.ts#L183
+[satori-send]: https://github.com/satorijs/satori/blob/fa5ec61ac75c4fc3b204b5e2d01442f4bb29f410/packages/core/src/bot.ts#L200-L203
+[satori-message]: https://github.com/satorijs/satori/blob/fa5ec61ac75c4fc3b204b5e2d01442f4bb29f410/packages/core/src/index.ts#L46
+[satori-button]: https://github.com/satorijs/satori/blob/fa5ec61ac75c4fc3b204b5e2d01442f4bb29f410/packages/core/src/index.ts#L45
+[satori-approve]: https://github.com/satorijs/satori/blob/fa5ec61ac75c4fc3b204b5e2d01442f4bb29f410/packages/protocol/src/index.ts#L86
 
 ## ⌨️ 群内指令
 
-用通知里的实际编号替换 `12`。除「状态」外，指令、按钮和引用回复都需要审核权限。
+用通知里的实际编号替换 `67`。除「状态」外，指令、按钮和引用回复都需要审核权限。
 
 | 指令 | 简写 | 用途 |
 | --- | --- | --- |
 | `入群审批 状态` | `greq status` | 查看群标识、审核人标识和权限，白名单外也可查 |
 | `入群审批` | `greq` | 查看待审列表，每页 10 条 |
 | `入群审批 列表 2` | `greq list 2` | 查看第 2 页 |
-| `入群审批 详情 12` | `greq show 12` | 查看申请资料 |
-| `入群审批 同意 12` | `greq y 12` | 同意申请 |
-| `入群审批 拒绝 12 请补充来意` | `greq n 12` | 拒绝申请，理由可省略 |
+| `入群审批 详情 67` | `greq show 67` | 查看申请资料 |
+| `入群审批 同意 67` | `greq y 67` | 同意申请 |
+| `入群审批 拒绝 67 请补充来意` | `greq n 67` | 拒绝申请，理由可省略 |
 | `入群审批 同步` | `greq sync` | 仅 QQ，补录平台申请列表首页，不逐条发通知 |
 
 QQ 仅接收 @ 消息时，引用回复也要 @机器人。按钮点击后立即提交，拒绝时不附理由。若未收到结果，请先在 QQ 客户端核实。
@@ -57,13 +92,21 @@ QQ 仅接收 @ 消息时，引用回复也要 @机器人。按钮点击后立即
 | `enableGroupsWhitelist` | `false` | 开启后只处理名单内的群，名单为空则全部暂停 |
 | `groupsWhitelist` | `[]` | 每行一个群标识，如 `onebot:123456789` 或 `qq:群OpenID` |
 | `minAuthority` | `3` | 审批所需的最低 Koishi 权限等级，可选 1–5 |
-| `reviewers` | `[]` | 额外授权的审核人，每行一个 `onebot:QQ号` 或 `qq:用户OpenID`，对所有已启用的群生效 |
+| `extraReviewers` | `[]` | 额外授权的审核人，无需达到最低权限等级。每行一个 `onebot:QQ号` 或 `qq:用户OpenID`，对所有已启用的群生效 |
 | `qqUseMarkdown` | `true` | QQ 使用 Markdown 和审批按钮，关闭后改发普通图文并停用旧按钮 |
 | `showAvatar` | `true` | 在通知中展示头像 |
 | `showVerification` | `true` | 展示验证信息，关闭后不再保存新申请的验证内容 |
 | `expireHours` | `24` | 本地记录有效期为 1–168 小时，过期不会自动同意或拒绝 |
 
-💡 在 `入群审批 状态` 的回复里，复制「群标识」填入 `groupsWhitelist`，复制「你的审核人标识」填入 `reviewers`。审核人满足权限等级或列入名单即可审批。
+> [!TIP]
+> **💡 配置填写帮助指令**
+>
+> 在目标群发送 `@机器人 入群审批 状态`，返回的标识已带平台前缀，可直接复制。
+>
+> - 📋 开启群白名单时，将「群标识」填入 `groupsWhitelist`。
+> - 👤 额外授权时，请审核人本人发送指令，复制回复中的「你的审核人标识」填入 `extraReviewers`。
+>
+> 达到 `minAuthority` 或列入 `extraReviewers`，满足任一条件即可审批。
 
 <details>
 <summary>📚 开发测试与参考仓库</summary>

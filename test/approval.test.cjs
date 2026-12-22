@@ -8,7 +8,7 @@ async function setup(t, options = {}, authority = 1) {
   const app = new Context({ autoAuthorize: authority, prefix: ['', '/'] })
   app.plugin(sqlite, { path: ':memory:' })
   app.plugin(plugin, {
-    reviewers: ['onebot:9', 'qq:9'],
+    extraReviewers: ['onebot:9', 'qq:9'],
     ...options,
   })
   await app.start()
@@ -168,8 +168,24 @@ test('OneBot 原群通知、事件去重、权限和引用校验', async t => {
   assert.equal(row.requestId + row.verification + row.applicant, '')
 })
 
+test('extraReviewers 按平台区分同名用户，状态指令返回可直接填写的标识', async t => {
+  const { request, message, sent, decisions, qq, click } = await setup(t, {
+    extraReviewers: [' onebot:9 '],
+  })
+  await message('入群审批 状态')
+  assert.match(sent.at(-1).text, /群标识　onebot:100.*你的审核人标识　onebot:9.*你的审批权限　有/s)
+  await message('入群审批 状态', { bot: qq })
+  assert.match(sent.at(-1).text, /群标识　qq:100.*你的审核人标识　qq:9.*你的审批权限　无/s)
+  await request({ bot: qq, id: 'qq-request' })
+  await click(qqCard(sent.at(-1)).buttons[0])
+  assert.match(sent.at(-1).text, /没有.*权限/)
+  await request({ group: '200', id: 'ob-request' })
+  await message('y', { group: '200', quote: 'N' + sent.length })
+  assert.deepEqual(decisions, [['ob-request', true, undefined]])
+})
+
 test('群、机器人、平台和私聊隔离，权限等级独立于额外授权', async t => {
-  const { request, message, decisions, makeBot, qq } = await setup(t, { reviewers: [] }, 3)
+  const { request, message, decisions, makeBot, qq } = await setup(t, { extraReviewers: [] }, 3)
   await request()
   // 先让 Koishi 将当前群分配给 42，显式 @44 才能让另一机器人进入中间件。
   await message('入群审批 状态')
@@ -255,7 +271,7 @@ test('QQ 回调检查点击者权限、申请指纹与群范围，拒绝跨群�
 })
 
 test('QQ 回调从 Koishi 数据库实时读取权限，按钮拒绝不附理由，手动回执只处理自己的按钮', async t => {
-  const { app, request, sent, qq, click, decisions } = await setup(t, { reviewers: [] })
+  const { app, request, sent, qq, click, decisions } = await setup(t, { extraReviewers: [] })
   const acknowledgements = []
   qq.config.manualAcknowledge = true
   qq.internal.acknowledgeInteraction = async (...args) => acknowledgements.push(args)

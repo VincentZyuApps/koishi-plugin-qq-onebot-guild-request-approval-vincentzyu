@@ -42,7 +42,10 @@ export const usage = `
   </a>
 </p>
 
-<p>在目标群发送 <code>@机器人 入群审批 状态</code>，检查本群是否启用、自己能否审批。</p>
+<ol>
+  <li><b>接入 QQ 或 OneBot。</b>启用 <code>adapter-qq-crack</code> 或 <code>adapter-onebot</code>、数据库服务和本插件，并将机器人设为目标群管理员。</li>
+  <li><b>检查群和审核权限。</b>在目标群发送 <code>@机器人 入群审批 状态</code>，检查本群是否启用、自己能否审批。</li>
+</ol>
 <p>⚠️ <strong>默认对所有群生效。</strong>申请人的昵称、头像和验证信息会发到申请加入的群，全群可见。可关闭 <code>showVerification</code> 隐藏验证信息。</p>
 
 ${section('⌨️ 群内指令速查 · 入群审批 / greq', '#3b82f6', `
@@ -66,17 +69,25 @@ ${section('⌨️ 群内指令速查 · 入群审批 / greq', '#3b82f6', `
 ${section('💬 引用回复与 QQ 审批按钮', '#0d9488', `
 <p><b>QQ 和 OneBot</b> 都可以引用机器人发出的原始通知，只回复 <code>y</code> 同意或 <code>n</code> 拒绝。单独发字母不会触发审批。QQ 仅接收 @ 消息时，请同时 @机器人。</p>
 <p><b>QQ 默认启用 Markdown</b>，点击「✅ y 同意」或「❌ n 拒绝」会立即提交。按钮拒绝不附理由，需要说明时请用编号指令。</p>
-<p>请在 QQ 适配器订阅 <code>INTERACTIONS</code>。关闭 <code>qqUseMarkdown</code> 后改发普通图文，旧按钮也会停用。OneBot 始终使用普通通知。</p>
+<p>请在 QQ 适配器订阅 <code>INTERACTIONS</code>，以接收按钮点击事件 <code>INTERACTION_CREATE</code>。关闭 <code>qqUseMarkdown</code> 后改发普通图文，旧按钮也会停用。OneBot 始终使用普通通知。</p>
 `)}
 
 ${section('🛡️ 群白名单与审核权限', '#8b5cf6', `
-<p><b>限制群范围</b>　开启 <code>enableGroupsWhitelist</code>，将「状态」返回的群标识逐行填入 <code>groupsWhitelist</code>。开启后留空会暂停所有群的审批，关闭时忽略列表。名单外也能查状态。</p>
-<p><b>指定审核人</b>　默认 Koishi 权限等级达到 3 即可审批。也可以将「你的审核人标识」逐行填入 <code>reviewers</code>，例如 <code>onebot:123456789</code> 或 <code>qq:用户OpenID</code>。授权对所有已启用的群生效。</p>
-<p>群主和群管理员身份不会自动授予插件审批权限。</p>
+<p><b>限制群范围</b>　开启 <code>enableGroupsWhitelist</code> 后仅处理白名单内的群。开启后留空会暂停所有群的审批，关闭时忽略列表。名单外也能查状态。</p>
+<p><b>审核权限</b>　达到 <code>minAuthority</code>（默认 3）或列入 <code>extraReviewers</code> 即可审批。额外授权对所有已启用的群生效。群主和群管理员不会自动获得插件权限。</p>
+<div style="border-left:3px solid #0d9488;padding-left:12px;margin:10px 0">
+  <b>💡 配置填写帮助指令</b>
+  <p>在目标群发送 <code>@机器人 入群审批 状态</code>。返回的标识已带平台前缀，直接复制，每行填写一个。</p>
+  <ul>
+    <li>📋 开启群白名单时，将「群标识」填入 <code>groupsWhitelist</code>。</li>
+    <li>👤 额外授权时，请审核人本人发送指令，复制回复中的「你的审核人标识」填入 <code>extraReviewers</code>，如 <code>onebot:123456789</code> 或 <code>qq:用户OpenID</code>。</li>
+  </ul>
+</div>
 `)}
 
 ${section('🔧 接入要求与常见问题', '#d97706', `
-<p><b>收不到申请</b>　启用数据库服务，让机器人担任群管理员。QQ 还需接收加群申请事件并能在原群主动发言。OneBot 协议端需上报加群请求并支持审批。</p>
+<p><b>🐧 QQ 官方机器人</b>　订阅 <code>GROUP_MEMBER_EVENT</code> 接收 <code>GROUP_JOIN_REQUEST</code>，订阅 <code>GROUP_AND_C2C_EVENT</code> 接收群消息。确保机器人能在原群主动发言并审批入群申请。</p>
+<p><b>💬 OneBot 11</b>　协议端需上报加群请求（<code>request.group.add</code>）和群消息，并支持 <code>send_group_msg</code> 发通知及 <code>set_group_add_request</code> 提交审批。</p>
 <p><b>通知没发出或引用失效</b>　发送 <code>入群审批 列表</code>，按编号处理。若已点击按钮却没有结果，请先在 QQ 客户端核实，避免重复操作。</p>
 <p><b>申请过期</b>　本地记录默认保留 24 小时，可用 <code>expireHours</code> 调整。过期不会自动同意或拒绝。</p>
 `)}

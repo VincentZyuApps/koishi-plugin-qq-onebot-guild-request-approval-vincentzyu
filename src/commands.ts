@@ -13,11 +13,11 @@ function serial(value?: string) {
 }
 
 export function registerCommands(ctx: Context, config: Config, approval: Approval) {
-  const reviewers = new Set(config.reviewers.map(value => value.trim()))
+  const extraReviewers = new Set(config.extraReviewers.map(value => value.trim()))
 
   function canReview(session: Session, authority: number) {
     return session.userId !== session.selfId && !session.event.user?.isBot &&
-      (authority >= config.minAuthority || reviewers.has(session.uid))
+      (authority >= config.minAuthority || extraReviewers.has(session.uid))
   }
 
   if (config.qqUseMarkdown) {

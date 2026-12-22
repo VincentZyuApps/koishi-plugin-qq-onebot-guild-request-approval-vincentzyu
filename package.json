@@ -1,7 +1,7 @@
 {
   "name": "koishi-plugin-qq-onebot-guild-request-approval-vincentzyu",
   "description": "仅适配 QQ 与 OneBot 的入群前审批插件。支持 QQ Markdown 审批按钮、引用回复 y / n 和按编号同意或拒绝。",
-  "version": "0.2.1-beta.3+20261222",
+  "version": "0.2.2-beta.4+20261222",
   "main": "lib/index.js",
   "typings": "lib/index.d.ts",
   "files": [

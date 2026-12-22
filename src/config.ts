@@ -4,7 +4,7 @@ export interface Config {
   enableGroupsWhitelist: boolean
   groupsWhitelist: string[]
   minAuthority: number
-  reviewers: string[]
+  extraReviewers: string[]
   qqUseMarkdown: boolean
   showAvatar: boolean
   showVerification: boolean
@@ -28,9 +28,10 @@ export const Config: Schema<Config> = Schema.intersect([
       .description('🛡️ <b>最低 Koishi 权限等级</b>'
         + '<br>可选 <code>1</code> 至 <code>5</code>，默认 <code>3</code>。达到此等级或列入额外审核人名单即可审批。'
         + '<br>群主和群管理员身份不会自动授予审批权限。'),
-    reviewers: Schema.array(Schema.string()).default([])
+    extraReviewers: Schema.array(Schema.string()).default([])
       .description('👤 <b>额外授权的审核人</b>（可留空）'
-        + '<br>每行填一个 <code>platform:uid</code>，<b>必须带平台前缀</b>。授权对所有已启用的群生效。'
+        + '<br>名单内的用户无需达到最低 Koishi 权限等级，即可在<b>所有已启用的群</b>审批。'
+        + '<br>每行填一个 <code>platform:uid</code>，<b>必须带平台前缀</b>。'
         + '<br>🟢 <b>OneBot</b> 用审核人的 QQ 号，格式为 <code>onebot:QQ号</code>，例如 <code>onebot:123456789</code>。'
         + '<br>🔵 <b>QQ 官方机器人</b> 用审核人的 OpenID，格式为 <code>qq:用户OpenID</code>，例如 <code>qq:ABCDEF123456789</code>。'
         + '<br>查询 QQ OpenID 时，请让审核人在目标群直接发送 <code>inspect</code>，将返回的「用户 ID」填在 <code>qq:</code> 后面。请勿使用「自身 ID」。'
@@ -40,7 +41,7 @@ export const Config: Schema<Config> = Schema.intersect([
     qqUseMarkdown: Schema.boolean().default(true)
       .description('🐧 <b>QQ 群使用 Markdown 入群通知</b>'
         + '<br>默认开启。审核人点击 <code>✅ y 同意</code> 或 <code>❌ n 拒绝</code> 即可提交，按钮拒绝不附理由。'
-        + '<br>请在 QQ 适配器中订阅 <code>INTERACTIONS</code>。关闭后使用普通图文，旧通知的按钮也会停用。'
+        + '<br>请在 QQ 适配器中订阅 <code>INTERACTIONS</code>，以接收按钮点击事件 <code>INTERACTION_CREATE</code>。关闭此选项后使用普通图文，旧通知的按钮也会停用。'
         + '<br>💡 仍可引用通知回复 <code>y</code> / <code>n</code> 或按编号审批。此设置不影响 OneBot。'),
     showAvatar: Schema.boolean().default(true)
       .description('🖼️ <b>展示申请人头像</b>'

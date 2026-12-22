@@ -30,7 +30,7 @@ function button(row: RecordRow, approve: boolean) {
 export function qqNotice(row: RecordRow, showVerification: boolean, avatar?: string) {
   const lines = ['## 📨 入群申请 #' + row.id]
   if (avatar) lines.push('![申请人头像 #128px #128px](' + avatar + ')')
-  lines.push('**申请人**　' + literal(row.nickname || row.applicant))
+  lines.push('**申请用户**　' + literal(row.nickname || row.applicant))
   if (showVerification) lines.push('**验证信息**　' + literal(row.verification || '未提供'))
   lines.push('> 审核人可直接点击下方按钮，或引用本通知回复 y / n。')
   return h('qq:rawmarkdown', {

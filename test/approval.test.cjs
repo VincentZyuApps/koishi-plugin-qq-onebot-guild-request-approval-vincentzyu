@@ -131,6 +131,14 @@ test('名单支持平台前缀、裸群号和群 OpenID，名单外不接收申�
   assert.equal((await rows()).length, 4)
 })
 
+test('OneBot 隐藏验证信息时仍留一行空白，通知只提示引用回复，编号审批仍可用', async t => {
+  const { request, sent, message, decisions } = await setup(t, { showAvatar: false, showVerification: false })
+  await request()
+  assert.equal(sent[0].text, '【入群申请 #1】\n申请用户　小明（7）\n\n引用本通知回复 y 同意 / n 拒绝')
+  await message('入群审批 同意 1')
+  assert.deepEqual(decisions, [['flag', true, undefined]])
+})
+
 test('OneBot 原群通知、事件去重、权限和引用校验', async t => {
   const { request, sent, message, decisions, rows } = await setup(t, {
     enableGroupsWhitelist: true, groupsWhitelist: ['100', '200'],
@@ -142,7 +150,7 @@ test('OneBot 原群通知、事件去重、权限和引用校验', async t => {
   assert.equal(sent.length, 1)
   assert.equal(sent[0].group, '100')
   assert.equal(sent[0].passive, false)
-  assert.match(sent[0].text, /<img .*#1.*小明（7）.*来联机/s)
+  assert.match(sent[0].text, /<img .*#1】\n申请用户　小明（7）\n验证信息　来联机\n\n引用本通知回复 y 同意 \/ n 拒绝$/s)
   await message('y')
   await message('y', { quote: 'wrong' })
   await message('yes', { quote: 'N1' })
@@ -210,7 +218,7 @@ test('QQ 默认发送头像、验证信息和两枚回调按钮，内容只作�
   const { content, buttons } = qqCard(sent[0])
   assert.match(content, /入群申请 #1/)
   assert.ok(content.includes('![申请人头像 #128px #128px](https://q.qlogo.cn/qqapp/123456/OPENID/640)'))
-  assert.match(content, /小满.*欢迎/s)
+  assert.match(content, /\*\*申请用户\*\*　小满.*\n\n\*\*验证信息\*\*　欢迎/)
   assert.doesNotMatch(content, /小满\*\*|\[x\]\(url\)|!\[头像\]|<qqbot-|secret-token/)
   assert.deepEqual(buttons.map(b => b.render_data.label), ['✅ y 同意', '❌ n 拒绝'])
   assert.deepEqual(buttons.map(b => b.action.type), [1, 1])
@@ -314,7 +322,7 @@ test('QQ 可隐藏头像和验证内容，名单外的点击不会触发反馈�
 test('QQ 关闭 Markdown 后恢复普通通知、停用旧按钮，引用审批照常可用', async t => {
   const { request, sent, qq, message, click, decisions, rows } = await setup(t, { qqUseMarkdown: false })
   await request({ bot: qq })
-  assert.match(sent[0].text, /<img .*#1.*来联机/s)
+  assert.match(sent[0].text, /<img .*#1】\n申请用户　7\n验证信息　来联机\n引用本通知回复.*\n或发送「入群审批 同意 1」/s)
   const [row] = await rows()
   await click({ id: 'greq_y_' + row.fingerprint.slice(0, 16), action: { data: 'greq:1:y' } })
   assert.equal(decisions.length, 0)
@@ -427,7 +435,7 @@ test('头像和陌生人查询失败时只发纯文字，验证信息不能注�
   ob.sendMessage = send
   assert.equal(sent.length, 1)
   assert.doesNotMatch(sent[0].text, /<at |<img /)
-  assert.match(sent[0].text, /申请人　7/)
+  assert.match(sent[0].text, /申请用户　7/)
   await app.database.set('vzy_guild_request', { id: 1 }, { expiresAt: new Date(0) })
   await message('y', { quote: 'N1' })
   await message('入群审批 同意 1')

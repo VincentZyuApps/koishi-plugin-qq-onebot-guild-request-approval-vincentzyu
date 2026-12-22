@@ -27,7 +27,7 @@ export class Approval {
     if (this.config.showVerification) lines.push('验证信息　' + (item.verification || '未提供'))
     const hint = '引用本通知回复 y 同意 / n 拒绝'
     if (session.platform === 'onebot') {
-      lines.push('', hint)
+      lines.push('', '< ' + hint)
     } else {
       lines.push(hint + '（仅收 @ 时请同时 @机器人）',
         '或发送「入群审批 同意 ' + item.id + '」「入群审批 拒绝 ' + item.id + ' 理由」')

@@ -134,7 +134,7 @@ test('名单支持平台前缀、裸群号和群 OpenID，名单外不接收申�
 test('OneBot 隐藏验证信息时仍留一行空白，通知只提示引用回复，编号审批仍可用', async t => {
   const { request, sent, message, decisions } = await setup(t, { showAvatar: false, showVerification: false })
   await request()
-  assert.equal(sent[0].text, '【入群申请 #1】\n申请用户　小明（7）\n\n引用本通知回复 y 同意 / n 拒绝')
+  assert.equal(sent[0].elements[0].attrs.content, '【入群申请 #1】\n申请用户　小明（7）\n\n< 引用本通知回复 y 同意 / n 拒绝')
   await message('入群审批 同意 1')
   assert.deepEqual(decisions, [['flag', true, undefined]])
 })
@@ -150,7 +150,8 @@ test('OneBot 原群通知、事件去重、权限和引用校验', async t => {
   assert.equal(sent.length, 1)
   assert.equal(sent[0].group, '100')
   assert.equal(sent[0].passive, false)
-  assert.match(sent[0].text, /<img .*#1】\n申请用户　小明（7）\n验证信息　来联机\n\n引用本通知回复 y 同意 \/ n 拒绝$/s)
+  assert.equal(sent[0].elements[0].type, 'img')
+  assert.equal(sent[0].elements[1].attrs.content, '【入群申请 #1】\n申请用户　小明（7）\n验证信息　来联机\n\n< 引用本通知回复 y 同意 / n 拒绝')
   await message('y')
   await message('y', { quote: 'wrong' })
   await message('yes', { quote: 'N1' })

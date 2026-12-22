@@ -33,44 +33,44 @@
 1. **接入 QQ 或 OneBot。** 在 Koishi 启用 `adapter-qq-crack`（QQ 官方机器人）或 `adapter-onebot`（OneBot 11），启用数据库服务和本插件，并将机器人设为目标群管理员。
 2. **检查群和审核权限。** 在目标群发送 `@机器人 入群审批 状态`，确认本群已启用、自己有审批权限。群主和群管理员不会自动获得插件权限。
 
-<details>
-<summary>🔗 两个平台和 Satori 的对应关系</summary>
-
-两个适配器都把入群申请转成 `guild-member-request`。插件校验审核人权限后，调用同一个审批方法，由适配器向各自平台提交结果。点击表中链接可查看对应提交的源码。
-
-| 功能 | QQ 官方机器人 · adapter-qq-crack | OneBot 11 · adapter-onebot | Koishi / Satori |
-| --- | --- | --- | --- |
-| 接收申请 | [`GROUP_JOIN_REQUEST`][qq-request] | [`request.group.add`][ob-request] | [`guild-member-request`][satori-request] |
-| 申请标识 | [`join_request_id`][qq-request-id] | [`flag`][ob-flag] | [`session.messageId`][satori-id] |
-| 发送通知 | [`internal.sendMessage()`][qq-send] | [`send_group_msg`][ob-send] | [`bot.sendMessage()`][satori-send] |
-| 接收群消息 | [`GROUP_AT_MESSAGE_CREATE` / `GROUP_MESSAGE_CREATE`][qq-group] | [`message.group`][ob-group] | [`message`][satori-message] |
-| 接收按钮 | [`INTERACTION_CREATE`][qq-button] | [本插件未使用按钮][plugin-buttons]，可用 [`reply`][ob-reply] 引用通知 | [`interaction/button`][satori-button] |
-| 提交审批 | [`internal.approveJoinRequest()`][qq-approve] | [`set_group_add_request`][ob-approve] | [`bot.handleGuildMemberRequest()`][satori-approve] |
-
-- 🐧 **QQ** 需能在原群主动发消息。请在适配器中订阅 `GROUP_MEMBER_EVENT` 接收入群申请、`GROUP_AND_C2C_EVENT` 接收群消息。使用按钮时还需订阅 `INTERACTIONS`。表中的 `internal` 方法链接到 QQ 的 HTTP 接口定义。
-- 💬 **OneBot 11** 需协议端上报加群请求和群消息，并支持表中的发送、审批操作。`request.group.add` 是三个字段的简写，即 `post_type=request`、`request_type=group`、`sub_type=add`。
-
-[qq-request]: https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/d2f5a85eae27d7a4b5ded7e7debf9e70b536164a/src/utils.ts#L539-L541
-[qq-request-id]: https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/d2f5a85eae27d7a4b5ded7e7debf9e70b536164a/src/utils.ts#L549
-[qq-send]: https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/d2f5a85eae27d7a4b5ded7e7debf9e70b536164a/src/internal/group.ts#L78-L80
-[qq-group]: https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/d2f5a85eae27d7a4b5ded7e7debf9e70b536164a/src/utils.ts#L480-L493
-[qq-button]: https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/d2f5a85eae27d7a4b5ded7e7debf9e70b536164a/src/utils.ts#L562-L566
-[qq-approve]: https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/d2f5a85eae27d7a4b5ded7e7debf9e70b536164a/src/internal/group.ts#L136-L138
-[ob-request]: https://github.com/koishijs/koishi-plugin-adapter-onebot/blob/b9d3c3ccfcdab46a13edbe75a15c10251db41b5b/src/utils.ts#L214-L224
-[ob-flag]: https://github.com/koishijs/koishi-plugin-adapter-onebot/blob/b9d3c3ccfcdab46a13edbe75a15c10251db41b5b/src/utils.ts#L216
-[ob-send]: https://github.com/koishijs/koishi-plugin-adapter-onebot/blob/b9d3c3ccfcdab46a13edbe75a15c10251db41b5b/src/types.ts#L638
-[ob-group]: https://github.com/koishijs/koishi-plugin-adapter-onebot/blob/b9d3c3ccfcdab46a13edbe75a15c10251db41b5b/src/utils.ts#L183-L201
-[ob-reply]: https://github.com/koishijs/koishi-plugin-adapter-onebot/blob/b9d3c3ccfcdab46a13edbe75a15c10251db41b5b/src/utils.ts#L103-L106
-[ob-approve]: https://github.com/koishijs/koishi-plugin-adapter-onebot/blob/b9d3c3ccfcdab46a13edbe75a15c10251db41b5b/src/types.ts#L655
-[plugin-buttons]: https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/2d25214a158c474a4eb741a786d3b03f755b03d8/src/commands.ts#L23-L27
-[satori-request]: https://github.com/satorijs/satori/blob/fa5ec61ac75c4fc3b204b5e2d01442f4bb29f410/packages/core/src/index.ts#L68
-[satori-id]: https://github.com/satorijs/satori/blob/fa5ec61ac75c4fc3b204b5e2d01442f4bb29f410/packages/core/src/session.ts#L183
-[satori-send]: https://github.com/satorijs/satori/blob/fa5ec61ac75c4fc3b204b5e2d01442f4bb29f410/packages/core/src/bot.ts#L200-L203
-[satori-message]: https://github.com/satorijs/satori/blob/fa5ec61ac75c4fc3b204b5e2d01442f4bb29f410/packages/core/src/index.ts#L46
-[satori-button]: https://github.com/satorijs/satori/blob/fa5ec61ac75c4fc3b204b5e2d01442f4bb29f410/packages/core/src/index.ts#L45
-[satori-approve]: https://github.com/satorijs/satori/blob/fa5ec61ac75c4fc3b204b5e2d01442f4bb29f410/packages/protocol/src/index.ts#L86
-
-</details>
+> [!NOTE]
+>
+> <details>
+> <summary>🔗 两个平台和 Satori 的对应关系</summary>
+>
+> 两个适配器都把入群申请转成 `guild-member-request`。插件校验审核人权限后，调用同一个审批方法，由适配器向各自平台提交结果。点击表中链接可查看对应提交的源码。
+>
+> | 功能 | QQ 官方机器人 · adapter-qq-crack | OneBot 11 · adapter-onebot | Koishi / Satori |
+> | --- | --- | --- | --- |
+> | 接收申请 | [`GROUP_JOIN_REQUEST`][qq-request] | [`request.group.add`][ob-request] | [`guild-member-request`][satori-request] |
+> | 申请标识 | [`join_request_id`][qq-request-id] | [`flag`][ob-flag] | [`session.messageId`][satori-id] |
+> | 发送通知 | [`internal.sendMessage()`][qq-send] | [`send_group_msg`][ob-send] | [`bot.sendMessage()`][satori-send] |
+> | 接收群消息 | [`GROUP_AT_MESSAGE_CREATE` / `GROUP_MESSAGE_CREATE`][qq-group] | [`message.group`][ob-group] | [`message`][satori-message] |
+> | 接收按钮 | [`INTERACTION_CREATE`][qq-button] | *onebot没有按钮* | [`interaction/button`][satori-button] |
+> | 提交审批 | [`internal.approveJoinRequest()`][qq-approve] | [`set_group_add_request`][ob-approve] | [`bot.handleGuildMemberRequest()`][satori-approve] |
+>
+> - 🐧 **QQ** 需能在原群主动发消息。请在适配器中订阅 `GROUP_MEMBER_EVENT` 接收入群申请、`GROUP_AND_C2C_EVENT` 接收群消息。使用按钮时还需订阅 `INTERACTIONS`。表中的 `internal` 方法链接到 QQ 的 HTTP 接口定义。
+> - 💬 **OneBot 11** 需协议端上报加群请求和群消息，并支持表中的发送、审批操作。`request.group.add` 是三个字段的简写，即 `post_type=request`、`request_type=group`、`sub_type=add`。
+>
+> [qq-request]: https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/d2f5a85eae27d7a4b5ded7e7debf9e70b536164a/src/utils.ts#L539-L541
+> [qq-request-id]: https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/d2f5a85eae27d7a4b5ded7e7debf9e70b536164a/src/utils.ts#L549
+> [qq-send]: https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/d2f5a85eae27d7a4b5ded7e7debf9e70b536164a/src/internal/group.ts#L78-L80
+> [qq-group]: https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/d2f5a85eae27d7a4b5ded7e7debf9e70b536164a/src/utils.ts#L480-L493
+> [qq-button]: https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/d2f5a85eae27d7a4b5ded7e7debf9e70b536164a/src/utils.ts#L562-L566
+> [qq-approve]: https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/d2f5a85eae27d7a4b5ded7e7debf9e70b536164a/src/internal/group.ts#L136-L138
+> [ob-request]: https://github.com/koishijs/koishi-plugin-adapter-onebot/blob/b9d3c3ccfcdab46a13edbe75a15c10251db41b5b/src/utils.ts#L214-L224
+> [ob-flag]: https://github.com/koishijs/koishi-plugin-adapter-onebot/blob/b9d3c3ccfcdab46a13edbe75a15c10251db41b5b/src/utils.ts#L216
+> [ob-send]: https://github.com/koishijs/koishi-plugin-adapter-onebot/blob/b9d3c3ccfcdab46a13edbe75a15c10251db41b5b/src/types.ts#L638
+> [ob-group]: https://github.com/koishijs/koishi-plugin-adapter-onebot/blob/b9d3c3ccfcdab46a13edbe75a15c10251db41b5b/src/utils.ts#L183-L201
+> [ob-approve]: https://github.com/koishijs/koishi-plugin-adapter-onebot/blob/b9d3c3ccfcdab46a13edbe75a15c10251db41b5b/src/types.ts#L655
+> [satori-request]: https://github.com/satorijs/satori/blob/fa5ec61ac75c4fc3b204b5e2d01442f4bb29f410/packages/core/src/index.ts#L68
+> [satori-id]: https://github.com/satorijs/satori/blob/fa5ec61ac75c4fc3b204b5e2d01442f4bb29f410/packages/core/src/session.ts#L183
+> [satori-send]: https://github.com/satorijs/satori/blob/fa5ec61ac75c4fc3b204b5e2d01442f4bb29f410/packages/core/src/bot.ts#L200-L203
+> [satori-message]: https://github.com/satorijs/satori/blob/fa5ec61ac75c4fc3b204b5e2d01442f4bb29f410/packages/core/src/index.ts#L46
+> [satori-button]: https://github.com/satorijs/satori/blob/fa5ec61ac75c4fc3b204b5e2d01442f4bb29f410/packages/core/src/index.ts#L45
+> [satori-approve]: https://github.com/satorijs/satori/blob/fa5ec61ac75c4fc3b204b5e2d01442f4bb29f410/packages/protocol/src/index.ts#L86
+>
+> </details>
 
 ## ⌨️ 群内指令
 

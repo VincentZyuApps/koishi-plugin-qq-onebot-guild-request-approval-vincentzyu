@@ -20,13 +20,15 @@
 <p>💬 插件使用问题 / 🐛 Bug反馈 / 👨‍💻 插件开发交流，欢迎加入QQ群：<b>1085190201</b> 🎉</p>
 <p>💡 在群里直接艾特我，回复的更快哦~ ✨</p>
 
-**在群里审批入群申请。** 审核人引用机器人的原始通知，回复 `y` 同意或 `n` 拒绝。QQ 官方机器人还可以直接点按钮，OneBot 使用普通图文。开发和测试仅针对 `adapter-qq-crack` 和 `adapter-onebot`。
-
-> ⚠️ 默认对所有群生效。申请人的昵称、头像和验证信息对目标群全员可见，OneBot 还会显示 QQ 号。验证内容敏感时，请关闭 `showVerification`。
+## 🖼️ 效果预览
 
 | 🐧 QQ 官方机器人 · 点击审批按钮 | 💬 OneBot · 引用通知回复 `y` |
 | :---: | :---: |
 | <img src="./preview/qq-markdown.png" width="340" alt="QQ Markdown 入群通知、同意和拒绝按钮及审批结果"> | <img src="./preview/onebot-reply.png" width="410" alt="OneBot 图文通知、引用回复 y 和审批结果"> |
+
+**在群里审批入群申请。** 审核人引用机器人的原始通知，回复 `y` 同意或 `n` 拒绝。QQ 官方机器人还可以直接点按钮，OneBot 使用普通图文。开发和测试仅针对 `adapter-qq-crack` 和 `adapter-onebot`。
+
+> ⚠️ 默认对所有群生效。申请人的昵称、头像和验证信息对目标群全员可见，OneBot 还会显示 QQ 号。验证内容敏感时，请关闭 `showVerification`。
 
 ## 🚀 快速上手
 

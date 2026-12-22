@@ -31,7 +31,7 @@
 ## 🚀 快速上手
 
 1. 在 Koishi 启用数据库服务、对应适配器和本插件，让机器人担任目标群的管理员。
-2. **QQ** 需接收入群申请事件并能在原群主动发消息。使用按钮时请订阅 `INTERACTIONS`。**OneBot** 需上报加群请求并支持 `set_group_add_request`。
+2. **QQ** 需接收入群申请事件并能在原群主动发消息。使用按钮时请订阅 `INTERACTIONS`。**OneBot** 需协议端上报加群请求并支持 `set_group_add_request`。
 3. 在群里发 `@机器人 入群审批 状态`，检查本群是否启用、自己能否审批。群主和群管理员不会自动获得插件权限。
 
 ## ⌨️ 群内指令
@@ -75,7 +75,7 @@ yarn build qq-onebot-guild-request-approval-vincentzyu
 yarn node --test external/qq-onebot-guild-request-approval-vincentzyu/test/approval.test.cjs
 ```
 
-- 框架与适配器参考 [Koishi](https://github.com/koishijs/koishi)、[Satori](https://github.com/satorijs/satori)、[adapter-onebot](https://github.com/koishijs/koishi-plugin-adapter-onebot)、[adapter-qq-crack](https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack) 及其 [VincentZyu Fork](https://github.com/VincentZyu233/koishi-plugin-adapter-qq-crack-vincentzyu-fork)。
+- 框架与适配器参考 [Koishi](https://github.com/koishijs/koishi)、[Satori](https://github.com/satorijs/satori)、[adapter-onebot](https://github.com/koishijs/koishi-plugin-adapter-onebot)、[adapter-qq-crack](https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack)。
 - QQ 消息与按钮参考 [welcome-message-qq](https://github.com/VincentZyu233/koishi-plugin-welcome-message-qq)、[music-link](https://github.com/VincentZyuApps/koishi-plugin-music-link-vincentzyu-fork)、[test-broadcast](https://github.com/VincentZyuApps/koishi-plugin-test-broadcast)、[sky-shards](https://github.com/VincentZyuApps/koishi-plugin-sky-shards)。
 - 项目结构与文档参考 [onebot-info-image](https://github.com/VincentZyuApps/koishi-plugin-onebot-info-image)、[sky-renwu-weibo](https://github.com/VincentZyuApps/koishi-plugin-sky-renwu-weibo)、[awa-quote-image](https://github.com/VincentZyuApps/koishi-plugin-awa-quote-image)。
 

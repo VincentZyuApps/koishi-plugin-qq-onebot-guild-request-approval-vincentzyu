@@ -46,24 +46,27 @@ export const usage = `
   <li><b>接入 QQ 或 OneBot。</b>启用 <code>adapter-qq-crack</code> 或 <code>adapter-onebot</code>、数据库服务和本插件，并将机器人设为目标群管理员。</li>
   <li><b>检查群和审核权限。</b>在目标群发送 <code>@机器人 入群审批 状态</code>，检查本群是否启用、自己能否审批。</li>
 </ol>
-<p>⚠️ <strong>默认对所有群生效。</strong>申请人的昵称、头像和验证信息会发到申请加入的群，全群可见。可关闭 <code>showVerification</code> 隐藏验证信息。</p>
 
 ${section('⌨️ 群内指令速查 · 入群审批 / greq', '#3b82f6', `
-<p>先发 <code>入群审批</code> 查看待审列表，再把示例中的 <code>12</code> 换成申请编号。按本机 Koishi 设置添加指令前缀。</p>
+<p><code>greq</code> 是 <code>入群审批</code> 的英文别名，可以按 <b>g</b>uild + <b>req</b>uest 来记。把示例中的 <code>67</code> 换成实际申请编号，按本机 Koishi 设置添加指令前缀。</p>
 <div style="overflow-x:auto">
 <table>
   <thead><tr><th>群内指令</th><th>英文写法</th><th>用途</th></tr></thead>
   <tbody>
     <tr><td><code>入群审批 状态</code></td><td><code>greq status</code></td><td>查看群标识、审核人标识和权限</td></tr>
+    <tr><td><code>入群审批</code></td><td><code>greq</code></td><td>查看本群待审列表</td></tr>
     <tr><td><code>入群审批 列表 2</code></td><td><code>greq list 2</code></td><td>查看第 2 页，每页 10 条</td></tr>
-    <tr><td><code>入群审批 详情 12</code></td><td><code>greq show 12</code></td><td>在群里查看申请资料</td></tr>
-    <tr><td><code>入群审批 同意 12</code></td><td><code>greq y 12</code></td><td>通过申请</td></tr>
-    <tr><td><code>入群审批 拒绝 12</code></td><td><code>greq n 12</code></td><td>拒绝申请，可在编号后加理由</td></tr>
+    <tr><td><code>入群审批 详情 67</code></td><td><code>greq show 67</code></td><td>在群里查看申请资料</td></tr>
+    <tr><td><code>入群审批 同意 67</code></td><td><code>greq y 67</code></td><td>通过申请</td></tr>
+    <tr><td><code>入群审批 拒绝 67</code></td><td><code>greq n 67</code></td><td>拒绝申请，可在编号后加理由</td></tr>
     <tr><td><code>入群审批 同步</code></td><td><code>greq sync</code></td><td>仅 QQ，补录申请列表首页，不逐条发通知</td></tr>
   </tbody>
 </table>
 </div>
-<p>💡 例如 <code>入群审批 拒绝 12 请补充来意</code>。群成员也能看到理由。除「状态」外，以上指令都需要审核权限。</p>
+<p><b>🔢 申请编号是怎么来的？</b></p>
+<p>每保存一条新申请，Koishi 数据库就会分配一个自增编号。共用同一张申请表的群和机器人一起编号，所以群内可能跳号。比如 A 群收到 <code>#67</code>，B 群收到 <code>#68</code>，A 群的下一条就可能是 <code>#69</code>。</p>
+<p>审批时，插件只查找当前平台、当前机器人在本群的待审申请，再用 QQ 的 <code>join_request_id</code> 或 OneBot 的 <code>flag</code> 提交结果。</p>
+<p>💡 例如 <code>入群审批 拒绝 67 请补充来意</code>。群成员也能看到理由。除「状态」外，以上指令都需要审核权限。</p>
 `)}
 
 ${section('💬 引用回复与 QQ 审批按钮', '#0d9488', `

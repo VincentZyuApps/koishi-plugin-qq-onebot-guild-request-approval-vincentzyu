@@ -33,7 +33,8 @@
 1. **接入 QQ 或 OneBot。** 在 Koishi 启用 `adapter-qq-crack`（QQ 官方机器人）或 `adapter-onebot`（OneBot 11），启用数据库服务和本插件，并将机器人设为目标群管理员。
 2. **检查群和审核权限。** 在目标群发送 `@机器人 入群审批 状态`，确认本群已启用、自己有审批权限。群主和群管理员不会自动获得插件权限。
 
-### 🔗 两个平台和 Satori 的对应关系
+<details>
+<summary>🔗 两个平台和 Satori 的对应关系</summary>
 
 两个适配器都把入群申请转成 `guild-member-request`。插件校验审核人权限后，调用同一个审批方法，由适配器向各自平台提交结果。点击表中链接可查看对应提交的源码。
 
@@ -68,6 +69,8 @@
 [satori-message]: https://github.com/satorijs/satori/blob/fa5ec61ac75c4fc3b204b5e2d01442f4bb29f410/packages/core/src/index.ts#L46
 [satori-button]: https://github.com/satorijs/satori/blob/fa5ec61ac75c4fc3b204b5e2d01442f4bb29f410/packages/core/src/index.ts#L45
 [satori-approve]: https://github.com/satorijs/satori/blob/fa5ec61ac75c4fc3b204b5e2d01442f4bb29f410/packages/protocol/src/index.ts#L86
+
+</details>
 
 ## ⌨️ 群内指令
 

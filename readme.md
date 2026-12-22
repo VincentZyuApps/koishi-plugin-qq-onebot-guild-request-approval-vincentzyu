@@ -1,5 +1,15 @@
 # 📨 koishi-plugin-qq-onebot-guild-request-approval-vincentzyu
 
+[![npm](https://img.shields.io/npm/v/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu?style=flat-square&logo=npm)](https://www.npmjs.com/package/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu)
+[![npm-download](https://img.shields.io/npm/dm/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu?style=flat-square&logo=npm)](https://npm-stat.com/charts.html?package=koishi-plugin-qq-onebot-guild-request-approval-vincentzyu)
+
+[![GitHub](https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu)
+[![Gitee](https://img.shields.io/badge/Gitee-C71D23?style=for-the-badge&logo=gitee&logoColor=white)](https://gitee.com/vincent-zyu/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu)
+
+[![Koishi Forum](https://img.shields.io/badge/Koishi%20Forum-13976-5546A3?style=for-the-badge&logo=data%3Aimage%2Fpng%3Bbase64%2CiVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAABU0lEQVR42p2UQSsFYRSGnxnqLuytKWKpKFkQNsS%2FsOHPWPADLCmxU5S7UzYWNrJR7lYiRF2FeWzOMKZ7mXHqNNP5vvP2nu%2B850CY2lP4X1K31ZbaDm%2BpO%2Bpyp5wfAXVEPfRvO1JHf4AVQGbUh7j4EZ4VkrNCXPVRnf3CUBN1SH2KC28VGOV3ntRhNclZHdcAKYM11QR1oVBOXctzFlNgBTC8qmXxPQEegbVeYApIgJT6tg%2F0AdMp0B%2FBpCabK2AAmAAa%2F2GRBft1oBFPkqTAba7LCiAfQC9wClwAY1HJHepuiO29Yrsf1Dn1uiDU3RTYCtTkl1Leg8k9MB4NGgReI28rV3azgyCz0og01Xl1Uz1QX8uCTELm3UbkTF1VJ9Wr0tn3iBSGdjYG0XivE3VN3VD31PM4a3cc2tIGGI0VkTO7rLxGuiy25ejmjfqsvkSXui62TxaK03td4FXTAAAAAElFTkSuQmCC&logoColor=white)](https://forum.koishi.xyz/t/topic/13976)
+
+[![QQ群](https://img.shields.io/badge/QQ群-1085190201-12B7F5?style=flat-square&logo=qq&logoColor=white)](https://qm.qq.com/q/ZHj33L5cuC)
+
 仅支持 **QQ 官方机器人和 OneBot**。收到入群申请时，机器人会尝试在原群发出通知。QQ 默认使用 Markdown 和两个审批按钮，OneBot 使用普通图文。两个平台都可以引用通知回复 `y` 同意或 `n` 拒绝，也能按编号审批。超时、通知失败和无人回复都不会自动通过或拒绝。
 
 **开发和测试只针对 `adapter-qq-crack` 与 `adapter-onebot`。** 已用本地 QQ 上游 1.0.37、VincentZyu Fork 1.1.0 和 OneBot 6.9.4 做离线适配测试。真群投递、头像可用性和平台权限需要用自己的测试账号验证。当前未适配其他平台或私聊审批。
@@ -111,6 +121,8 @@ yarn node --test external/qq-onebot-guild-request-approval-vincentzyu/test/appro
 本插件从 Koishi 脚手架独立编写。以下仓库用于核对事件和适配器行为，或参考项目结构。
 
 - [VincentZyuApps/koishi-plugin-onebot-info-image](https://github.com/VincentZyuApps/koishi-plugin-onebot-info-image) 提供配置、使用说明和指令拆分的结构参考。
+- [VincentZyuApps/koishi-plugin-sky-renwu-weibo](https://github.com/VincentZyuApps/koishi-plugin-sky-renwu-weibo) 提供 Koishi 控制台 Usage 折叠卡片的样式参考。
+- [VincentZyuApps/koishi-plugin-awa-quote-image](https://github.com/VincentZyuApps/koishi-plugin-awa-quote-image) 提供 README 和 Usage 的徽章样式参考。
 - [VincentZyu233/koishi-plugin-welcome-message-qq](https://github.com/VincentZyu233/koishi-plugin-welcome-message-qq) 提供 QQ 原生键盘和互动回调的实现参考。
 - [music-link](https://github.com/VincentZyuApps/koishi-plugin-music-link-vincentzyu-fork)、[test-broadcast](https://github.com/VincentZyuApps/koishi-plugin-test-broadcast) 与 [sky-shards](https://github.com/VincentZyuApps/koishi-plugin-sky-shards) 用于对照 QQ Markdown 排版、主动发送和键盘结构。
 - [QQ Markdown 消息](https://bot.q.qq.com/wiki/develop/api-v2/server-inter/message/type/markdown.html)、[发送群聊消息](https://bot.q.qq.com/wiki/develop/api-v2/autogen/api/v2_groups_group_openid_messages.post.html) 与 [互动事件](https://bot.q.qq.com/wiki/develop/api-v2/autogen/event/interaction_create.html)。

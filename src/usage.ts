@@ -1,25 +1,83 @@
+const { name: packageName, version } = require('../package.json')
+
+const KOISHI_LOGO_BASE64 = 'data%3Aimage%2Fpng%3Bbase64%2CiVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAABU0lEQVR42p2UQSsFYRSGnxnqLuytKWKpKFkQNsS%2FsOHPWPADLCmxU5S7UzYWNrJR7lYiRF2FeWzOMKZ7mXHqNNP5vvP2nu%2B850CY2lP4X1K31ZbaDm%2BpO%2Bpyp5wfAXVEPfRvO1JHf4AVQGbUh7j4EZ4VkrNCXPVRnf3CUBN1SH2KC28VGOV3ntRhNclZHdcAKYM11QR1oVBOXctzFlNgBTC8qmXxPQEegbVeYApIgJT6tg%2F0AdMp0B%2FBpCabK2AAmAAa%2F2GRBft1oBFPkqTAba7LCiAfQC9wClwAY1HJHepuiO29Yrsf1Dn1uiDU3RTYCtTkl1Leg8k9MB4NGgReI28rV3azgyCz0og01Xl1Uz1QX8uCTELm3UbkTF1VJ9Wr0tn3iBSGdjYG0XivE3VN3VD31PM4a3cc2tIGGI0VkTO7rLxGuiy25ejmjfqsvkSXui62TxaK03td4FXTAAAAAElFTkSuQmCC'
+
+const detailsStyle = 'margin:10px 0;border:1px solid var(--k-color-border, #909399);border-radius:8px;background:var(--k-card-bg, transparent);color:var(--k-text-dark, inherit);overflow:hidden;box-shadow:var(--k-card-shadow, 0 1px 3px rgb(0 0 0 / 12%))'
+const summaryStyle = 'padding:9px 12px;background:var(--k-hover-bg, rgba(127, 127, 127, .12));cursor:pointer;user-select:none'
+const detailsBodyStyle = 'padding:2px 14px 8px;border-top:1px solid var(--k-color-divider, rgba(127, 127, 127, .28));overflow-wrap:anywhere'
+
+function section(title: string, color: string, body: string) {
+  return `<details style="${detailsStyle}">
+<summary style="${summaryStyle}"><b style="color:${color}">${title}</b></summary>
+<div style="${detailsBodyStyle}">
+${body.trim()}
+</div>
+</details>`
+}
+
 export const usage = `
-<h2>📨 入群审批 · 仅 QQ / OneBot</h2>
-<p>在申请人入群前，由授权人员决定是否通过。开发和测试只针对 <code>adapter-qq-crack</code> 与 <code>adapter-onebot</code>。</p>
-<p>⚠️ <strong>默认对所有群生效，每条申请只通知对应的群。</strong>昵称、头像和验证信息对全群可见。验证信息敏感时，请关闭 <code>showVerification</code>。</p>
-<h3>🚀 开始使用</h3>
-<ol>
-  <li>🔌 启用数据库服务，让机器人担任目标群的管理员。QQ 官方机器人还需能接收加群申请并在原群主动发消息。</li>
-  <li>🔍 在群内发送 <code>@机器人 入群审批 状态</code>，查看群标识、白名单开关、你的审核人标识和权限。名单外也能查状态。</li>
-  <li>📋 只想在指定群使用时，开启 <code>enableGroupsWhitelist</code>，把群标识逐行填入 <code>groupsWhitelist</code>。开启后留空将暂停所有群的审批，关闭时忽略列表。</li>
-  <li>🛡️ 默认 Koishi 权限等级达到 3 或列入额外审核人即可审批。群白名单不会授予审核权限。</li>
-</ol>
-<h3>💬 处理申请</h3>
-<p>🐧 QQ 默认发送 Markdown 通知。审核人点击 <code>✅ y 同意</code> 或 <code>❌ n 拒绝</code> 会<b>立即提交</b>。需要写拒绝理由时请用编号指令。以机器人返回的审批结果为准。</p>
-<p>🔔 QQ 适配器需要订阅 <code>INTERACTIONS</code> 才能收到按钮点击。关闭 <code>qqUseMarkdown</code> 后 QQ 恢复普通图文，旧按钮停用。OneBot 始终使用普通通知。</p>
-<p>引用机器人发出的申请通知，单独回复 <code>y</code> ✅ 同意或 <code>n</code> ❌ 拒绝。QQ 仅收 @ 消息时请同时 @机器人。未引用的 y / n 不会触发审批。</p>
+<h2>📨 入群审批 · QQ / OneBot</h2>
+<p>v${version} · 仅针对 <code>adapter-qq-crack</code> 和 <code>adapter-onebot</code> 开发与测试。</p>
+<p>
+  <a href="https://www.npmjs.com/package/${packageName}" target="_blank" rel="noopener noreferrer">
+    <img src="https://img.shields.io/npm/v/${packageName}?style=flat-square&logo=npm" alt="npm version">
+  </a>
+  <a href="https://npm-stat.com/charts.html?package=${packageName}" target="_blank" rel="noopener noreferrer">
+    <img src="https://img.shields.io/npm/dm/${packageName}?style=flat-square&logo=npm" alt="npm downloads">
+  </a>
+</p>
+<p>
+  <a href="https://github.com/VincentZyuApps/${packageName}" target="_blank" rel="noopener noreferrer">
+    <img src="https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub">
+  </a>
+  <a href="https://gitee.com/vincent-zyu/${packageName}" target="_blank" rel="noopener noreferrer">
+    <img src="https://img.shields.io/badge/Gitee-C71D23?style=for-the-badge&logo=gitee&logoColor=white" alt="Gitee">
+  </a>
+  <br>
+  <a href="https://forum.koishi.xyz/t/topic/13976" target="_blank" rel="noopener noreferrer">
+    <img src="https://img.shields.io/badge/Koishi%20Forum-13976-5546A3?style=for-the-badge&logo=${KOISHI_LOGO_BASE64}&logoColor=white" alt="Koishi Forum">
+  </a>
+  <a href="https://qm.qq.com/q/ZHj33L5cuC" target="_blank" rel="noopener noreferrer">
+    <img src="https://img.shields.io/badge/QQ群-1085190201-12B7F5?style=flat-square&logo=qq&logoColor=white" alt="QQ群">
+  </a>
+</p>
+
+<p>在目标群发送 <code>@机器人 入群审批 状态</code>，检查本群是否启用、自己能否审批。</p>
+<p>⚠️ <strong>默认对所有群生效。</strong>申请人的昵称、头像和验证信息会发到申请加入的群，全群可见。可关闭 <code>showVerification</code> 隐藏验证信息。</p>
+
+${section('⌨️ 群内指令速查 · 入群审批 / greq', '#3b82f6', `
+<p>先发 <code>入群审批</code> 查看待审列表，再把示例中的 <code>12</code> 换成申请编号。按本机 Koishi 设置添加指令前缀。</p>
+<div style="overflow-x:auto">
 <table>
-  <tr><th>示例</th><th>用途</th></tr>
-  <tr><td>入群审批 列表</td><td>📋 查看本群待审编号</td></tr>
-  <tr><td>入群审批 详情 12</td><td>🔍 查看申请资料</td></tr>
-  <tr><td>入群审批 同意 12</td><td>✅ 通过第 12 号申请</td></tr>
-  <tr><td>入群审批 拒绝 12 请补充来意</td><td>❌ 拒绝并填写可选理由</td></tr>
-  <tr><td>入群审批 同步</td><td>🔄 仅 QQ，补录平台申请列表首页，不逐条发群通知</td></tr>
+  <thead><tr><th>群内指令</th><th>英文写法</th><th>用途</th></tr></thead>
+  <tbody>
+    <tr><td><code>入群审批 状态</code></td><td><code>greq status</code></td><td>查看群标识、审核人标识和权限</td></tr>
+    <tr><td><code>入群审批 列表 2</code></td><td><code>greq list 2</code></td><td>查看第 2 页，每页 10 条</td></tr>
+    <tr><td><code>入群审批 详情 12</code></td><td><code>greq show 12</code></td><td>在群里查看申请资料</td></tr>
+    <tr><td><code>入群审批 同意 12</code></td><td><code>greq y 12</code></td><td>通过申请</td></tr>
+    <tr><td><code>入群审批 拒绝 12</code></td><td><code>greq n 12</code></td><td>拒绝申请，可在编号后加理由</td></tr>
+    <tr><td><code>入群审批 同步</code></td><td><code>greq sync</code></td><td>仅 QQ，补录申请列表首页，不逐条发通知</td></tr>
+  </tbody>
 </table>
-<p>💡 编号以实际通知为准。通知失败、引用过期或机器人重启后，可用列表和编号操作。超过本地有效期不会自动同意或拒绝。</p>
+</div>
+<p>💡 例如 <code>入群审批 拒绝 12 请补充来意</code>。群成员也能看到理由。除「状态」外，以上指令都需要审核权限。</p>
+`)}
+
+${section('💬 引用回复与 QQ 审批按钮', '#0d9488', `
+<p><b>QQ 和 OneBot</b> 都可以引用机器人发出的原始通知，只回复 <code>y</code> 同意或 <code>n</code> 拒绝。单独发字母不会触发审批。QQ 仅接收 @ 消息时，请同时 @机器人。</p>
+<p><b>QQ 默认启用 Markdown</b>，点击「✅ y 同意」或「❌ n 拒绝」会立即提交。按钮拒绝不附理由，需要说明时请用编号指令。</p>
+<p>请在 QQ 适配器订阅 <code>INTERACTIONS</code>。关闭 <code>qqUseMarkdown</code> 后改发普通图文，旧按钮也会停用。OneBot 始终使用普通通知。</p>
+`)}
+
+${section('🛡️ 群白名单与审核权限', '#8b5cf6', `
+<p><b>限制群范围</b>　开启 <code>enableGroupsWhitelist</code>，将「状态」返回的群标识逐行填入 <code>groupsWhitelist</code>。开启后留空会暂停所有群的审批，关闭时忽略列表。名单外也能查状态。</p>
+<p><b>指定审核人</b>　默认 Koishi 权限等级达到 3 即可审批。也可以将「你的审核人标识」逐行填入 <code>reviewers</code>，例如 <code>onebot:123456789</code> 或 <code>qq:用户OpenID</code>。授权对所有已启用的群生效。</p>
+<p>群主和群管理员身份不会自动授予插件审批权限。</p>
+`)}
+
+${section('🔧 接入要求与常见问题', '#d97706', `
+<p><b>收不到申请</b>　启用数据库服务，让机器人担任群管理员。QQ 还需接收加群申请事件并能在原群主动发言。OneBot 协议端需上报加群请求并支持审批。</p>
+<p><b>通知没发出或引用失效</b>　发送 <code>入群审批 列表</code>，按编号处理。若已点击按钮却没有结果，请先在 QQ 客户端核实，避免重复操作。</p>
+<p><b>申请过期</b>　本地记录默认保留 24 小时，可用 <code>expireHours</code> 调整。过期不会自动同意或拒绝。</p>
+`)}
 `

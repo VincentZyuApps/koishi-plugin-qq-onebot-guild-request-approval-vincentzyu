@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>群主和管理员如何审批入群申请 · QQ 与 OneBot 设计规划</title>
+  <meta name="description" content="按群配置审核权限的设计规划。对照腾讯文档、OneBot 11 和适配器源码，演示消息与 QQ 按钮的权限判断，列出迁移与验收步骤。">
+  <style>
+    :root {
+      --ink:#132f38; --text:#2a444e; --sub:#566d75; --sea:#006858; --deep:#064e47;
+      --teal:#007b69; --mint:#e7f6ef; --blue:#175a9c; --line:#d5e1e0; --soft:#f4f8f7;
+      --amber:#8c4909; --sand:#fff4e0; --mono:"Cascadia Code","SFMono-Regular",Consolas,monospace;
+    }
+    *{box-sizing:border-box}
+    html{scroll-padding-top:24px}
+    body{margin:0;background:white;color:var(--text);font:16px/1.8 "Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+    a{color:var(--blue);text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:#9dbdd3}
+    a:hover{color:var(--sea);text-decoration-color:currentColor}
+    :focus-visible{outline:3px solid #4285cd;outline-offset:4px}
+    h1,h2,h3,strong,b{color:var(--ink)}
+    h1,h2,h3,p,pre,figure{margin:0}
+    p+p{margin-top:12px}
+    code,kbd{font-family:var(--mono);font-size:.91em;background:#eef3f5;border-radius:4px;padding:.1em .29em;color:#164658;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+    a code{color:inherit}
+    pre{background:#112f36;color:#edf8f7;border-radius:10px;padding:19px 22px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;font:14px/1.65 var(--mono)}
+    pre b{color:#81e3bd;font-weight:600}
+    pre em{color:#b2ccd3;font-style:normal}
+    h1{font-size:clamp(30px,3.2vw,43px);letter-spacing:-.035em;line-height:1.3;font-weight:760}
+    h2{font-size:clamp(23px,2.4vw,29px);line-height:1.45;letter-spacing:-.02em;margin-bottom:16px}
+    h2 span{font:600 .67em var(--mono);margin-right:12px;color:var(--teal)}
+    h3{font-size:19px;line-height:1.5;margin:27px 0 10px}
+    ul,ol{padding-left:1.45em;margin:12px 0}
+    li+li{margin-top:8px}
+    li::marker{color:var(--teal);font-weight:bold}
+    .wrap{max-width:1230px;margin:auto;padding-inline:36px}
+    header{border-bottom:1px solid var(--line)}
+    .bar,.brand,.tools,.meta,.heading{display:flex;align-items:center;gap:12px}
+    .bar{justify-content:space-between;min-height:72px}
+    .brand{color:var(--ink);font-size:17px;font-weight:700;letter-spacing:.01em}
+    .brand svg{width:34px;height:38px;flex:none}
+    .brand span{font-size:14px;color:var(--sub);padding-left:13px;border-left:1px solid var(--line);font-weight:400}
+    .tools{gap:21px;font-size:14px}
+    .page{display:grid;grid-template-columns:205px minmax(0,1fr);column-gap:55px;align-items:start}
+    .side{position:sticky;top:32px;margin:50px 0;max-height:calc(100vh - 54px);overflow:auto;font-size:14px}
+    .side b{display:block;margin-bottom:16px;letter-spacing:.09em}
+    nav{display:flex;flex-direction:column;border-left:1px solid var(--line)}
+    nav a{color:var(--sub);text-decoration:none;padding:9px 5px 9px 14px;border-left:3px solid transparent;margin-left:-1px;display:flex;align-items:baseline;gap:12px;line-height:1.65}
+    nav a i{font:13px var(--mono);color:var(--teal)}
+    nav a[aria-current],nav a:hover{background:var(--soft);font-weight:600;border-left-color:var(--teal);color:var(--sea)}
+    .side p{font-size:13px;color:var(--sub);line-height:1.75;margin:25px 0 0 14px}
+    main{min-width:0}
+    .hero{padding:48px 0 30px}
+    .meta{font-size:14px;color:var(--sub);flex-wrap:wrap;gap:9px 14px;margin-bottom:19px}
+    .tag,.good,.warn,.quiet{display:inline-block;padding:3px 9px;border-radius:5px;font-size:13px;font-weight:650;line-height:1.55;vertical-align:middle}
+    .tag,.good{color:var(--deep);background:var(--mint)}
+    .warn{background:var(--sand);color:var(--amber)}
+    .quiet{color:var(--sub);background:#eaf0f2}
+    .lead{font-size:18px;line-height:1.85;max-width:46em;margin-top:17px}
+    .flow{display:grid;grid-template-columns:1fr auto 1.07fr auto 1.18fr;align-items:center;gap:16px;background:var(--soft);border:1px solid var(--line);border-radius:13px;margin-top:25px;padding:23px 25px}
+    .flow strong,.flow small{display:block}
+    .flow strong{font-size:17px;margin-bottom:3px}
+    .flow small{display:block;color:var(--sub);font-size:14px;line-height:1.65}
+    .flow .arrow{color:var(--teal);font-size:22px}
+    .flow .n{color:var(--teal);font:600 12px var(--mono);display:block;margin-bottom:6px;letter-spacing:.08em}
+    .caption,.refs,figcaption{font-size:14px;color:var(--sub);line-height:1.8;margin-top:10px}
+    .refs a+a{margin-left:12px}
+    section{padding:35px 0 39px;border-top:1px solid var(--line)}
+    .hero+section{border-top:0;padding-top:7px}
+    .table{margin:17px 0 10px}
+    table{border-spacing:0;border-collapse:separate;width:100%;font-size:15px;line-height:1.7;text-align:left;border-top:2px solid #92b7b1}
+    td,th{padding:13px 14px;vertical-align:top;border-bottom:1px solid var(--line)}
+    th{background:var(--soft);font-weight:650;color:var(--ink)}
+    td:first-child{color:var(--ink);font-weight:600}
+    td small{display:block;color:var(--sub);font-size:13px;font-weight:400;margin-top:5px}
+    td a{font-weight:500}
+    .three th:first-child{width:23%}.three th:nth-child(2){width:36%}
+    .steps th:first-child{width:26%}.steps th:nth-child(2){width:39%}
+    .note{border-left:3px solid var(--teal);padding:14px 18px;background:#f0f9f5;margin-top:19px;border-radius:0 8px 8px 0;font-size:15px}
+    .note.warnbox{border-color:#ce8831;background:#fff8ed}
+    .note strong{color:var(--deep)}
+    .warnbox strong{color:var(--amber)}
+    .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin:18px 0}
+    .two h3{margin-top:0}
+    .two p{font-size:15px}
+    summary{font-weight:650;color:var(--deep);cursor:pointer;line-height:1.6}
+    details{border:1px solid var(--line);padding:15px 18px;border-radius:9px;margin-top:15px;background:#fcfefd;font-size:15px}
+    details[open] summary{margin-bottom:12px}
+    .demo{margin-top:20px;border:1px solid #bad3cd;border-radius:14px;overflow:hidden}
+    .options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 20px;padding:22px}
+    label{font-size:14px;color:var(--ink);font-weight:600}
+    select,button{font:inherit;color:inherit}
+    select{margin-top:6px;display:block;width:100%;height:43px;padding:0 8px;font-size:15px;font-weight:400;border:1px solid #a7bebb;border-radius:6px;background:white}
+    select:disabled{background:#eff3f3;color:#647477;opacity:1}
+    .presets{padding:0 22px 20px;display:flex;flex-wrap:wrap;gap:8px}
+    button{cursor:pointer;border:1px solid #a8c9c1;border-radius:6px;background:white;font-size:14px;padding:5px 11px;color:var(--deep)}
+    button:hover{background:var(--mint)}
+    .result{display:block;background:#e8f6ef;border-top:1px solid #bad3cd;padding:18px 22px;color:var(--deep);font-size:15px}
+    .result[data-mode=no]{background:#fff6e6;color:#743f08}
+    .result[data-mode=off]{background:#eef2f4;color:#43525e}
+    .result b{color:inherit;font-size:20px;display:block}
+    .result span{display:block}
+    .matrix td:nth-child(2){width:22%}
+    footer{border-top:1px solid var(--line);padding:22px 0 55px;font-size:14px;display:flex;justify-content:space-between;gap:20px;color:var(--sub)}
+    @media(max-width:1040px){
+      .page{grid-template-columns:minmax(0,1fr);max-width:930px}
+      .side{position:static;margin:18px 0 0;max-height:none}
+      .side b,.side p{display:none}
+      nav{flex-flow:row wrap;gap:4px 14px;border:0}
+      nav a{padding:3px 0;border:0;gap:6px}
+      .hero{padding-top:32px}
+    }
+    @media(max-width:680px){
+      body{font-size:15px}.wrap{padding-inline:18px}.bar{min-height:63px}.brand{font-size:16px;gap:8px}.brand span{display:none}
+      h1{text-wrap:balance}td code{padding-inline:0;word-break:break-all}.brand svg{width:27px}.tools{gap:12px;font-size:13px}.meta{font-size:13px;gap:8px}
+      .lead{font-size:16px}.two,.options,.flow{grid-template-columns:minmax(0,1fr);gap:14px}
+      .flow{padding:16px}.flow .arrow{display:none}.flow .n{display:inline;margin-right:8px}.flow strong{display:inline;font-size:16px}
+      .flow small{margin-top:2px}.hero{padding:25px 0}.side{font-size:13px}
+      section{padding:26px 0}.options,.result{padding:16px}.presets{padding:0 16px 16px}
+      table,tbody,tr,td{display:block}thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+      tr{border-bottom:1px solid var(--line);padding:11px 0}
+      td,.matrix td:nth-child(2){padding:3px 0;width:auto;border:0}
+      td:first-child{font-size:16px}
+      td[data-title]::before{content:attr(data-title);display:block;font-size:12px;color:var(--sub);margin:3px 0}
+      pre{font-size:13px;padding:15px}.note,details{padding:12px 14px}
+    }
+    @media print{
+      body{font-size:10.5pt;color:black}.page{display:block}.wrap{padding:0;max-width:none}.side,.tools,.presets,.options,.result,footer{display:none}
+      .hero,section{padding:14px 0}h1{font-size:22pt}h2{font-size:17pt}h3{font-size:13pt}
+      td,th{padding:6px}table,.note,.lead,.refs{font-size:10pt}
+      a{color:#144776}pre,pre b,pre em{background:white;color:black}
+      h2,h3,summary{break-after:avoid}tr,pre,.flow,.note,details{break-inside:avoid}
+      details::details-content{display:block;content-visibility:visible}#demo{display:none}
+    }
+  </style>
+</head>
+<body id="top">
+  <header>
+    <div class="wrap bar">
+      <div class="brand">
+        <svg viewBox="0 0 36 40" aria-hidden="true"><path fill="#006858" d="M18 1 34 7v12c0 9-6 15-16 20C8 34 2 28 2 19V7Z"/><path stroke="white" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" fill="none" d="m10 19 5.6 5.6L26.8 13"/></svg>
+        入群审批 <span>Koishi 插件设计文档</span>
+      </div>
+      <div class="tools"><a href="./README.md">精简版 MD</a><a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/issues/1">需求 #1 ↗</a></div>
+    </div>
+  </header>
+  <div class="wrap page">
+    <aside class="side">
+      <b>本页目录</b>
+      <nav aria-label="章节">
+        <a href="#plan"><i>01</i>首版支持范围</a>
+        <a href="#qq"><i>02</i>QQ 角色来源</a>
+        <a href="#button"><i>03</i>QQ 按钮怎么处理</a>
+        <a href="#onebot"><i>04</i>OneBot 角色复核</a>
+        <a href="#rules"><i>05</i>按群配置与迁移</a>
+        <a href="#demo"><i>06</i>模拟一次审批</a>
+        <a href="#build"><i>07</i>代码改动规划</a>
+        <a href="#tests"><i>08</i>测试与验收</a>
+        <a href="#links"><i>09</i>资料索引</a>
+      </nav>
+      <p>调研日期　2026-12-23<br>插件基线　0.2.2-beta.6<br><a href="#top">返回开头 ↑</a></p>
+    </aside>
+    <main>
+      <div class="hero">
+        <div class="meta"><span class="tag">设计提案 · 未实装</span><span>QQ 官方机器人 × OneBot 11</span><time datetime="2026-12-23">2026-12-23</time></div>
+        <h1>群主和管理员如何审批入群申请？</h1>
+        <p class="lead">建议为每个群单独设置开关。开启后，群主和管理员可以直接发送 <strong>「@机器人 入群审批 同意 67」</strong> 处理申请。QQ 可以从这条群消息识别发送者的角色，无需先开通成员查询接口。</p>
+        <figure aria-label="一次审批的三项检查">
+          <div class="flow">
+            <div><span class="n">01 / 范围</span><strong>本群启用了吗？</strong><small>按平台和群标识找到配置。</small></div>
+            <span class="arrow" aria-hidden="true">→</span>
+            <div><span class="n">02 / 审核人</span><strong>这次谁在操作？</strong><small>检查原有权限或当前群角色。</small></div>
+            <span class="arrow" aria-hidden="true">→</span>
+            <div><span class="n">03 / 申请</span><strong>编号 67 仍然有效吗？</strong><small>核对原群与机器人，只提交一次。</small></div>
+          </div>
+          <figcaption>67 是示例申请编号。需要区分操作人的插件权限与机器人在 QQ 群执行审批的权限。<a href="#demo">试一试不同条件 →</a></figcaption>
+        </figure>
+      </div>
+
+      <section id="plan">
+        <h2><span>01</span>首版支持哪些操作</h2>
+        <p><a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/issues/1">Issue #1</a> 希望甲群的管理员可以直接审批，乙群仍由指定人员处理。当前版本 <code>0.2.2-beta.6+20261223</code> <a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/23b7b6566390e6a93e7d4b4d79cfdf26907076c7/src/commands.ts#L15-L21">只检查 Koishi 等级与额外审核人名单</a>。首版建议保留这两条授权途径，再为勾选的群增加一条按角色授权的途径。</p>
+        <div class="table">
+          <table class="three">
+            <thead><tr><th>审批入口</th><th>仅凭本群管理身份</th><th>预期操作</th></tr></thead>
+            <tbody>
+              <tr><td>QQ 编号指令</td><td><span class="good">建议支持</span>　消息有角色</td><td>发 <code>@机器人 入群审批 同意 67</code>，拒绝时可附理由。</td></tr>
+              <tr><td>QQ 引用回复</td><td><span class="good">建议支持</span>　另需匹配通知</td><td>引用机器人原始通知回复 <code>y</code> 或 <code>n</code>。仅收 @ 时同时 @ 机器人。</td></tr>
+              <tr><td>QQ 回调按钮</td><td><span class="warn">暂不新增授权</span></td><td>原有审核人照常点击。无法确认角色时提示改用编号指令。</td></tr>
+              <tr><td>OneBot 指令、引用</td><td><span class="good">建议支持</span>　需复核角色</td><td>检查当前群发送者并向协议端复核。使用 <code>greq y 67</code> 或引用回复。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="caption">这是文档与代码调研的结论，尚未使用真实 QQ 账号测试。首版不自动通过新申请，不新增平台，也不写入全局用户权限。</p>
+      </section>
+
+      <section id="qq">
+        <h2><span>02</span>QQ 消息里，谁的角色可以用？</h2>
+        <p><strong>只取这次发出审批指令或回复的用户。</strong> 顶层 <code>d.author</code> 是发送者，<a href="https://github.com/YS-zdck/bot-docs/blob/037f0f182fde893644044b0bcf3c685093502865/docs/develop/api-v2/server-inter/message/send-receive/event.md?plain=1#L253-L263"><code>d.mentions</code></a> 是被提及的人。两处都可能出现角色。普通成员 @ 群主不能因此取得群主权限，引用机器人消息也不能继承机器人的角色。</p>
+        <div class="two">
+          <figure>
+            <pre aria-label="精简后的 QQ 事件示意">{
+  "t": "GROUP_AT_MESSAGE_CREATE",
+  "d": {
+    "group_openid": "GROUP_A",
+    "author": {
+      "id": "REVIEWER",
+      <b>"member_role": "admin"</b>
+    },
+    "content": "入群审批 同意 67"
+  }
+}</pre>
+            <figcaption>示意字段，已省略无关内容。<a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack-qqwiki/blob/383796387dee681cf9e3dd7f32e288423cc54958/%E6%9C%8D%E5%8A%A1%E7%AB%AF%E6%8E%A5%E5%8F%A3/%E6%B6%88%E6%81%AF%E6%94%B6%E5%8F%91/%E7%BE%A4%E8%81%8A%E6%B6%88%E6%81%AF/%E4%BA%8B%E4%BB%B6/%E7%BE%A4@%E6%9C%BA%E5%99%A8%E4%BA%BA%E6%B6%88%E6%81%AF.md?plain=1#L268-L274">对照真实文档示例</a></figcaption>
+          </figure>
+          <div>
+            <h3>角色判断只对当前操作生效</h3>
+            <p><code>owner</code> 是群主，<code>admin</code> 是管理员。两者可走新增授权。<code>member</code> 是普通成员，仍可凭原有权限审批。</p>
+            <p>角色缺失、未知或互相矛盾时，关闭这一次的角色授权。不要从昵称、消息正文、申请人资料或上次发言推测角色。</p>
+            <p class="refs"><a href="https://bot.q.qq.com/wiki/develop/api-v2/autogen/event/group_at_message_create.html">腾讯 · 群 @ 机器人消息</a><a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack-qqwiki/blob/383796387dee681cf9e3dd7f32e288423cc54958/%E6%9C%8D%E5%8A%A1%E7%AB%AF%E6%8E%A5%E5%8F%A3/%E6%B6%88%E6%81%AF%E6%94%B6%E5%8F%91/%E7%BE%A4%E8%81%8A%E6%B6%88%E6%81%AF/%E4%BA%8B%E4%BB%B6/%E7%BE%A4@%E6%9C%BA%E5%99%A8%E4%BA%BA%E6%B6%88%E6%81%AF.md?plain=1#L29-L40">GroupUser 字段</a></p>
+          </div>
+        </div>
+        <h3>消息事件与主动查询分别能证明什么</h3>
+        <div class="table">
+          <table class="three">
+            <thead><tr><th>腾讯官方文档</th><th>事件或接口</th><th>对插件的含义与固定版本依据</th></tr></thead>
+            <tbody>
+              <tr><td><a href="https://bot.q.qq.com/wiki/develop/api-v2/autogen/event/group_at_message_create.html">群 @ 机器人消息</a></td><td><code>GROUP_AT_MESSAGE_CREATE</code><small><a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack-qqwiki/blob/383796387dee681cf9e3dd7f32e288423cc54958/%E6%9C%8D%E5%8A%A1%E7%AB%AF%E6%8E%A5%E5%8F%A3/%E6%B6%88%E6%81%AF%E6%94%B6%E5%8F%91/%E7%BE%A4%E8%81%8A%E6%B6%88%E6%81%AF/%E4%BA%8B%E4%BB%B6/%E7%BE%A4@%E6%9C%BA%E5%99%A8%E4%BA%BA%E6%B6%88%E6%81%AF.md?plain=1#L7-L19">事件与 author 定义</a></small></td><td>订阅 <code>GROUP_AND_C2C_EVENT</code>。可从 <a href="https://github.com/YS-zdck/bot-docs/blob/037f0f182fde893644044b0bcf3c685093502865/docs/develop/api-v2/server-inter/message/send-receive/event.md?plain=1#L161-L170">author.member_role</a> 判断本次发言者。</td></tr>
+              <tr><td><a href="https://bot.q.qq.com/wiki/develop/api-v2/autogen/event/group_message_create.html">全量群消息</a></td><td><code>GROUP_MESSAGE_CREATE</code><small><a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack-qqwiki/blob/383796387dee681cf9e3dd7f32e288423cc54958/%E6%9C%8D%E5%8A%A1%E7%AB%AF%E6%8E%A5%E5%8F%A3/%E6%B6%88%E6%81%AF%E6%94%B6%E5%8F%91/%E7%BE%A4%E8%81%8A%E6%B6%88%E6%81%AF/%E4%BA%8B%E4%BB%B6/%E7%BE%A4%E6%B6%88%E6%81%AF%EF%BC%88%E5%85%A8%E9%87%8F%E6%A8%A1%E5%BC%8F%EF%BC%89.md?plain=1#L32-L43">GroupUser 定义</a></small></td><td>开启「接收所有消息」后，即使不 @ 也可能收到事件。<a href="https://github.com/YS-zdck/bot-docs/blob/037f0f182fde893644044b0bcf3c685093502865/docs/develop/api-v2/server-inter/message/send-receive/event.md?plain=1#L238-L251">角色结构相同</a>，见<a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack-qqwiki/blob/383796387dee681cf9e3dd7f32e288423cc54958/%E6%9C%8D%E5%8A%A1%E7%AB%AF%E6%8E%A5%E5%8F%A3/%E6%B6%88%E6%81%AF%E6%94%B6%E5%8F%91/%E7%BE%A4%E8%81%8A%E6%B6%88%E6%81%AF/%E4%BA%8B%E4%BB%B6/%E7%BE%A4%E6%B6%88%E6%81%AF%EF%BC%88%E5%85%A8%E9%87%8F%E6%A8%A1%E5%BC%8F%EF%BC%89.md?plain=1#L271-L277">管理员示例</a>。仍遵守 Koishi 指令前缀设置。</td></tr>
+              <tr><td><a href="https://bot.q.qq.com/wiki/develop/api-v2/autogen/api/v2_groups_group_openid_members_member_openid.get.html">获取群成员信息</a></td><td><code>GET /v2/groups/{group_openid}/members/{member_openid}</code></td><td><a href="https://github.com/YS-zdck/bot-docs/blob/037f0f182fde893644044b0bcf3c685093502865/docs/develop/api-v2/server-inter/group/manage/get-member.md?plain=1#L5-L15">内邀接入，30 QPM</a>。<a href="https://github.com/YS-zdck/bot-docs/blob/037f0f182fde893644044b0bcf3c685093502865/docs/develop/api-v2/server-inter/group/manage/get-member.md?plain=1#L54-L58">11253</a> 表示应用无权访问。首版 QQ 消息路径不请求它。</td></tr>
+              <tr><td><a href="https://bot.q.qq.com/wiki/develop/api-v2/autogen/event/group_member_role_change.html">群成员角色变更</a></td><td><code>GROUP_MEMBER_ROLE_CHANGE</code></td><td><a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack-qqwiki/blob/383796387dee681cf9e3dd7f32e288423cc54958/%E6%9C%8D%E5%8A%A1%E7%AB%AF%E6%8E%A5%E5%8F%A3/%E7%BE%A4%E8%81%8A%E7%AE%A1%E7%90%86/%E4%BA%8B%E4%BB%B6/%E7%BE%A4%E6%88%90%E5%91%98%E8%A7%92%E8%89%B2%E5%8F%98%E6%9B%B4.md?plain=1#L1-L10">触发说明</a>只明确机器人自身任免。即使<a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/90019b0053e1364ec74f63ff907b3067bf1cfb18/src/message/decode.ts#L565-L574">适配器转为成员更新</a>，也无法据此保证收齐所有审核人的任免。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>适配器已经做了哪些转换</h3>
+        <ul>
+          <li><strong>本地上游 1.0.37</strong> 的<a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/d2f5a85eae27d7a4b5ded7e7debf9e70b536164a/src/utils.ts#L480-L498">两类群消息入口</a>都调用同一段解码逻辑。<a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/d2f5a85eae27d7a4b5ded7e7debf9e70b536164a/src/utils.ts#L322-L335">第 322–335 行</a>将发送者角色写入 <code>payload.member.roles</code>。已封装的 <a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/d2f5a85eae27d7a4b5ded7e7debf9e70b536164a/src/internal/group.ts#L120-L125">internal.getGroupMember</a> 仍受平台限制。</li>
+          <li><strong>上游 1.0.38</strong> 把<a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/90019b0053e1364ec74f63ff907b3067bf1cfb18/src/message/decode.ts#L503-L521">群消息入口</a>移到 <code>src/message/decode.ts</code>，仍<a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/90019b0053e1364ec74f63ff907b3067bf1cfb18/src/message/decode.ts#L340-L357">写入角色并映射 bot 标记</a>。<a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/90019b0053e1364ec74f63ff907b3067bf1cfb18/src/bot/index.ts#L236-L239">bot.getGuildMember()</a> 只是对查询接口的封装。</li>
+          <li><strong>插件读取路径</strong> 为 <a href="https://github.com/satorijs/satori/blob/551dbd328baf44746d9fc274d6eb49d219cfeba1/packages/protocol/src/index.ts#L367-L378">session.event.member</a> → <a href="https://github.com/satorijs/satori/blob/551dbd328baf44746d9fc274d6eb49d219cfeba1/packages/protocol/src/index.ts#L277-L285">roles</a> → <a href="https://github.com/satorijs/satori/blob/551dbd328baf44746d9fc274d6eb49d219cfeba1/packages/protocol/src/index.ts#L183-L191">role.id</a>。两个适配器恰好都用 <code>owner/admin/member</code>，其他平台的角色 ID 不一定有相同含义。</li>
+        </ul>
+        <div class="note"><strong>先确认实际加载的适配器。</strong> 本机另一个独立 Fork 1.1.0 的群消息解码未发现同样的映射。若原始事件有角色而标准字段为空，先记录版本并排查适配器。首版不从非标准字段猜测权限。</div>
+        <details>
+          <summary>为什么能识别管理员，引用 y / n 仍可能没反应？</summary>
+          <p>角色和引用定位是两项检查。当前插件先取 <a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/23b7b6566390e6a93e7d4b4d79cfdf26907076c7/src/platform.ts#L164-L182">session.quote.id 或引用索引</a>，再找<a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/23b7b6566390e6a93e7d4b4d79cfdf26907076c7/src/store.ts#L92-L112">唯一匹配的待审通知</a>。<a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/d2f5a85eae27d7a4b5ded7e7debf9e70b536164a/src/reference.ts#L67-L72">1.0.37 的引用解析</a>识别 <code>REFIDX_</code>，而<a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack-qqwiki/blob/383796387dee681cf9e3dd7f32e288423cc54958/%E6%9C%8D%E5%8A%A1%E7%AB%AF%E6%8E%A5%E5%8F%A3/%E6%B6%88%E6%81%AF%E6%94%B6%E5%8F%91/%E7%BE%A4%E8%81%8A%E6%B6%88%E6%81%AF/%E4%BA%8B%E4%BB%B6/%E7%BE%A4@%E6%9C%BA%E5%99%A8%E4%BA%BA%E6%B6%88%E6%81%AF.md?plain=1#L284-L290">文档示例</a>也出现过 <code>TMP_</code>。这只是需要实测的差异，不能据此断言所有引用都会失败。</p>
+          <p>找不到原通知时不做审批，不从引用文本猜编号。可改发 <code>@机器人 入群审批 同意 67</code>。测试时分别记录「收到消息」「识别角色」「匹配通知」三项结果。</p>
+        </details>
+      </section>
+
+      <section id="button">
+        <h2><span>03</span>QQ 按钮如何保留原有体验</h2>
+        <p>目前的 <a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/23b7b6566390e6a93e7d4b4d79cfdf26907076c7/src/qq-markdown.ts#L15-L27">Markdown 通知</a>使用 <code>action.type = 1</code> 发送回调按钮，<code>action.permission.type = 2</code> 允许所有人点击。<strong>点击后，插件仍要自行鉴权。</strong> 适配器需订阅 <a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/d2f5a85eae27d7a4b5ded7e7debf9e70b536164a/src/types.ts#L59-L69">INTERACTIONS</a> 才能接收相关事件。</p>
+        <div class="table">
+          <table class="three">
+            <thead><tr><th>容易混淆的值</th><th>它决定什么</th><th>建议</th></tr></thead>
+            <tbody>
+              <tr><td><a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack-qqwiki/blob/383796387dee681cf9e3dd7f32e288423cc54958/%E6%9C%8D%E5%8A%A1%E7%AB%AF%E6%8E%A5%E5%8F%A3/%E6%B6%88%E6%81%AF%E6%94%B6%E5%8F%91/%E7%BE%A4%E8%81%8A%E6%B6%88%E6%81%AF/%E5%8F%91%E9%80%81%E7%BE%A4%E8%81%8A%E6%B6%88%E6%81%AF.md?plain=1#L89-L97">action.type</a></td><td>1 触发回调，2 向输入框插入指令。</td><td>首版保留回调。后续可试验指令按钮，用户确认发送后按群消息鉴权。</td></tr>
+              <tr><td><a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack-qqwiki/blob/383796387dee681cf9e3dd7f32e288423cc54958/%E6%9C%8D%E5%8A%A1%E7%AB%AF%E6%8E%A5%E5%8F%A3/%E6%B6%88%E6%81%AF%E6%94%B6%E5%8F%91/%E7%BE%A4%E8%81%8A%E6%B6%88%E6%81%AF/%E5%8F%91%E9%80%81%E7%BE%A4%E8%81%8A%E6%B6%88%E6%81%AF.md?plain=1#L101-L106">permission.type</a></td><td>0 指定用户，1 管理员，2 所有人。</td><td>暂保留 2。只允许管理员点击可能挡住普通成员身份的指定审核人，且不能给回调补出角色字段。</td></tr>
+              <tr><td><a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack-qqwiki/blob/383796387dee681cf9e3dd7f32e288423cc54958/%E6%9C%8D%E5%8A%A1%E7%AB%AF%E6%8E%A5%E5%8F%A3/%E6%B6%88%E6%81%AF%E6%94%B6%E5%8F%91/%E6%B6%88%E6%81%AF%E4%BA%A4%E4%BA%92/%E6%8C%89%E9%92%AE%E4%BA%92%E5%8A%A8/%E4%BA%92%E5%8A%A8%E4%BA%8B%E4%BB%B6.md?plain=1#L14-L30">回调事件类型</a></td><td><code>type = 11</code> 表示消息按钮，<code>chat_type = 1</code> 表示群聊。</td><td><a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack-qqwiki/blob/383796387dee681cf9e3dd7f32e288423cc54958/%E6%9C%8D%E5%8A%A1%E7%AB%AF%E6%8E%A5%E5%8F%A3/%E6%B6%88%E6%81%AF%E6%94%B6%E5%8F%91/%E6%B6%88%E6%81%AF%E4%BA%A4%E4%BA%92/%E6%8C%89%E9%92%AE%E4%BA%92%E5%8A%A8/%E4%BA%92%E5%8A%A8%E4%BA%8B%E4%BB%B6.md?plain=1#L128-L143">示例</a>携带群与点击者 OpenID，未列出角色。不能凭 OpenID 或历史消息直接授权。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="refs">腾讯官方文档　<a href="https://bot.q.qq.com/wiki/develop/api-v2/autogen/event/interaction_create.html">互动事件</a><a href="https://bot.q.qq.com/wiki/develop/api-v2/server-inter/message/trans/msg-btn.html">消息按钮</a><a href="https://bot.q.qq.com/wiki/develop/api-v2/autogen/api/v2_groups_group_openid_messages.post.html">发送群聊消息</a></p>
+        <h3>同一条申请，两种审核体验</h3>
+        <p>小林是管理员，未达到等级门槛，也没被列入额外审核人。他点击「同意」后，若本群允许角色授权，插件可提示「按钮无法核实群身份，请发送 @机器人 入群审批 同意 67」。此时申请仍待审。小林真正发出指令后，再以该条消息的身份判断。</p>
+        <p>小陈是普通成员，但已列入 <code>extraReviewers</code>。她可以继续点击按钮审批。若两人同时操作，沿用原有申请校验与并发保护。</p>
+        <div class="note warnbox"><strong>不要承诺群聊里一键发指令。</strong> 按<a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack-qqwiki/blob/383796387dee681cf9e3dd7f32e288423cc54958/%E6%9C%8D%E5%8A%A1%E7%AB%AF%E6%8E%A5%E5%8F%A3/%E6%B6%88%E6%81%AF%E6%94%B6%E5%8F%91/%E7%BE%A4%E8%81%8A%E6%B6%88%E6%81%AF/%E5%8F%91%E9%80%81%E7%BE%A4%E8%81%8A%E6%B6%88%E6%81%AF.md?plain=1#L89-L97">群消息接口的 enter 说明</a>，自动发送仅支持单聊。以后若给内邀机器人增加点击时查询能力，也要先验证群与点击者、处理限频和超时，查询失败时不得按角色放行。</div>
+        <p class="refs">回调实现　<a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/d2f5a85eae27d7a4b5ded7e7debf9e70b536164a/src/utils.ts#L562-L570">QQ 1.0.37</a><a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/90019b0053e1364ec74f63ff907b3067bf1cfb18/src/message/decode.ts#L626-L648">QQ 1.0.38</a><a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/23b7b6566390e6a93e7d4b4d79cfdf26907076c7/src/qq-markdown.ts#L53-L76">插件校验与回执</a><a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/23b7b6566390e6a93e7d4b4d79cfdf26907076c7/src/commands.ts#L23-L49">读取点击者权限</a></p>
+      </section>
+
+      <section id="onebot">
+        <h2><span>04</span>OneBot 如何减少卸任后的误授权</h2>
+        <p>OneBot 11 <a href="https://github.com/botuniverse/onebot-11/blob/d4456ee706f9ada9c2dfde56a2bcfc69752600e4/event/message.md?plain=1#L70-L84">群消息规范第 70–84 行</a>定义了 <code>sender.role</code>，也提醒发送人信息可能缺失或来自过期缓存。匿名消息中的发送者信息不宜用于授权。<a href="https://github.com/koishijs/koishi-plugin-adapter-onebot/blob/4109eb95c34e53d5bdacfeb4970ce26a1e17b0de/src/utils.ts#L112-L117">adapter-onebot 读取 sender</a> 后，通过 <a href="https://github.com/koishijs/koishi-plugin-adapter-onebot/blob/4109eb95c34e53d5bdacfeb4970ce26a1e17b0de/src/utils.ts#L16-L20">decodeGuildMember</a> 写入 Satori 的角色数组。</p>
+        <ol>
+          <li>先验群范围和操作人身份。原有等级或名单已授权时，无需额外查询成员。匿名、发件人不明或身份冲突的操作不予处理。</li>
+          <li>仅在本群打开自动授权、确实触发了受保护操作且角色为 <code>owner</code> 或 <code>admin</code> 时，向当前协议端请求 <a href="https://github.com/botuniverse/onebot-11/blob/d4456ee706f9ada9c2dfde56a2bcfc69752600e4/api/public.md?plain=1#L394-L418">get_group_member_info</a>，带上同一群号、同一用户和 <code>no_cache=true</code>。不为每条闲聊发查询。</li>
+          <li>核对返回群号、用户和角色。首版建议只有角色与当前消息一致且仍为管理身份时才放行。身份不符、无响应、超时或降为普通成员时保留待审，提示稍后重试。未携带角色时不走这条授权路径。</li>
+        </ol>
+        <p class="refs">适配器接口　<a href="https://github.com/koishijs/koishi-plugin-adapter-onebot/blob/4109eb95c34e53d5bdacfeb4970ce26a1e17b0de/src/bot/index.ts#L88-L91">标准 getGuildMember</a><a href="https://github.com/koishijs/koishi-plugin-adapter-onebot/blob/4109eb95c34e53d5bdacfeb4970ce26a1e17b0de/src/types.ts#L488-L492">显式 no_cache 参数</a><a href="https://github.com/koishijs/koishi-plugin-adapter-onebot/blob/4109eb95c34e53d5bdacfeb4970ce26a1e17b0de/src/types.ts#L688-L690">OneBot 方法名映射</a></p>
+        <details open>
+          <summary>协议端实例 · NapCat 的缓存行为</summary>
+          <p>NapCat 从<a href="https://github.com/NapNeko/NapCatQQ/blob/98d781d19815d1625b24d717ce280ecf0a4f6d0c/packages/napcat-onebot/api/msg.ts#L1164-L1174">群消息发送者</a>取出成员资料，通过<a href="https://github.com/NapNeko/NapCatQQ/blob/98d781d19815d1625b24d717ce280ecf0a4f6d0c/packages/napcat-onebot/helper/data.ts#L56-L62">角色映射</a>转换为 <code>owner</code>、<code>admin</code> 或 <code>member</code>。<a href="https://github.com/NapNeko/NapCatQQ/blob/98d781d19815d1625b24d717ce280ecf0a4f6d0c/packages/napcat-onebot/action/group/GetGroupMemberInfo.ts#L41-L67">成员查询实现</a>会传递刷新选项，也存在回退到已取得成员数据的分支。</p>
+          <p>因此显式请求刷新只能降低误判风险。上线前需在实际协议端测试刚卸任后的连续消息。如果仍收到旧角色且查询无法纠正，应让该群保持关闭自动授权，继续用原权限。</p>
+        </details>
+      </section>
+
+      <section id="rules">
+        <h2><span>05</span>按群开关与旧配置迁移</h2>
+        <p><strong>群范围决定哪些群接收申请，表中的勾选决定哪些群允许管理员审批。</strong> 两个问题分开判断。选择「所有群」后，群表里已勾选的规则仍生效，表外群只保留原有审核人。</p>
+        <div class="two">
+          <figure>
+            <pre aria-label="尚未实装的示例配置"><em># 未来配置示意</em>
+groupScope: all
+groupRules:
+  - groupId: "qq:GROUP_A"
+    allowGroupAdmins: <b>true</b>
+  - groupId: "onebot:123456789"
+    allowGroupAdmins: false
+minAuthority: 3
+extraReviewers: []</pre>
+            <figcaption>字段是提案，当前版本请继续使用原配置。两个平台可独立开关。</figcaption>
+          </figure>
+          <div>
+            <h3>控制台建议使用两列表格</h3>
+            <p><strong>群标识</strong>　从 <code>入群审批 状态</code> 复制。必须包含 <code>qq:</code> 或 <code>onebot:</code> 前缀。QQ 使用群 OpenID，OneBot 使用群号。</p>
+            <p><strong>允许群主和管理员审批</strong>　每行一个布尔开关，默认不勾选。新建规则或新增群都不会自动扩大审核人范围。</p>
+            <p><strong>生效群范围</strong>　单选所有群 <code>all</code> 或仅表内群 <code>listed</code>，新安装默认所有群、空表。</p>
+          </div>
+        </div>
+        <div class="table">
+          <table>
+            <thead><tr><th>当前群的规则</th><th>所有群 · all</th><th>仅表内群 · listed</th></tr></thead>
+            <tbody>
+              <tr><td>有规则，已勾选</td><td>接收申请，增加角色授权</td><td>接收申请，增加角色授权</td></tr>
+              <tr><td>有规则，未勾选</td><td>接收申请，仅原有权限</td><td>接收申请，仅原有权限</td></tr>
+              <tr><td>无规则或空表</td><td>接收申请，仅原有权限</td><td>不接收、不审批，仍可查状态</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note"><strong>关闭自动授权，已有审核人仍可操作。</strong> <code>minAuthority</code> 和 <code>extraReviewers</code> 仍对全部启用群有效。若乙群要求严格限定几个账号，还要检查全局审核人和等级门槛。按群覆盖这两项权限可另行设计。</div>
+        <h3>旧配置如何升级</h3>
+        <ol>
+          <li>迁移前读取<a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/23b7b6566390e6a93e7d4b4d79cfdf26907076c7/src/config.ts#L14-L39">旧字段</a>，避免新默认值覆盖原设置。<code>enableGroupsWhitelist=false</code> 对应 <code>all</code>，<code>true</code> 对应 <code>listed</code>。旧空白名单仍暂停所有群。</li>
+          <li>把 <code>groupsWhitelist</code> 的每项转换为未勾选行。旧版允许<a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/23b7b6566390e6a93e7d4b4d79cfdf26907076c7/src/platform.ts#L50-L75">无前缀的裸标识</a>，迁移时只保留原范围匹配，要求确认平台后才能开角色授权。不得凭数字格式猜平台。</li>
+          <li>新规则去除首尾空白，群 ID 保持原样。拒绝空标识、重复行、错误平台或互相冲突的新旧配置。配置不合法时保留上次有效规则，首次加载失败则暂停审批，不能回退到全部群。</li>
+          <li>同一插件实例内，规则按平台和群匹配。两个机器人若命中同一群标识会共享配置，但<a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/23b7b6566390e6a93e7d4b4d79cfdf26907076c7/src/store.ts#L27-L29">申请记录仍按平台、机器人、群隔离</a>。若要每个机器人用不同政策，建议按机器人拆分插件实例。</li>
+        </ol>
+      </section>
+
+      <section id="demo">
+        <h2><span>06</span>模拟一次审批</h2>
+        <p>试着将入口从「QQ 群指令」换成「QQ 回调按钮」，再给审核人加上原有权限。模拟假设申请真实、仍待审，操作人身份已核对，引用和按钮都匹配原通知。</p>
+        <div class="demo">
+          <div class="options">
+            <label>生效群范围
+              <select id="range"><option value="all">所有群 · all</option><option value="listed">仅表内群 · listed</option></select>
+            </label>
+            <label>当前群的配置
+              <select id="rule"><option value="on">表内 · 开启角色授权</option><option value="off">表内 · 关闭角色授权</option><option value="absent">表外 · 无规则</option></select>
+            </label>
+            <label>本次审批入口
+              <select id="entry"><option value="qq">QQ 群指令</option><option value="reply">QQ 引用回复</option><option value="button">QQ 回调按钮</option><option value="ob">OneBot 群指令</option><option value="obreply">OneBot 引用回复</option></select>
+            </label>
+            <label>已有的审核权限
+              <select id="base"><option value="none">无</option><option value="level">达到 Koishi 等级门槛</option><option value="extra">在额外审核人名单中</option></select>
+            </label>
+            <label>本次群消息中的角色
+              <select id="role"><option value="admin">管理员 · admin</option><option value="owner">群主 · owner</option><option value="member">普通成员 · member</option><option value="missing">缺失或未知</option><option value="unavailable" disabled>回调不提供消息角色</option></select>
+            </label>
+            <label>OneBot 复核结果
+              <select id="check"><option value="same">群、用户与角色一致</option><option value="change">已卸任或信息冲突</option><option value="timeout">查询超时或不支持</option></select>
+            </label>
+          </div>
+          <div class="presets" aria-label="常见场景">
+            <button type="button" data-preset="qq">QQ 管理员发指令</button>
+            <button type="button" data-preset="click">管理员点按钮</button>
+            <button type="button" data-preset="extra">指定审核人点按钮</button>
+            <button type="button" data-preset="retired">OneBot 刚卸任</button>
+            <button type="button" data-preset="excluded">名单外的群</button>
+          </div>
+          <output id="decision" class="result" aria-live="polite"><b id="verdict">权限判断演示</b><span id="explain">启用浏览器 JavaScript 后可交互。上方表格列出了群范围规则。</span></output>
+        </div>
+        <p class="caption">纯本地规则演示，不访问 QQ、OneBot 或数据库。通过权限检查后，实际插件还要核实申请状态，平台也可能拒绝机器人的操作。</p>
+      </section>
+
+      <section id="build">
+        <h2><span>07</span>建议改动哪些文件</h2>
+        <p>先把消息、引用与按钮的审核判断收在同一处，再接入角色来源。按操作返回「能否审批、依据、未通过原因」，让状态命令与实际审批使用同一规则。</p>
+        <div class="table">
+          <table class="steps">
+            <thead><tr><th>文件与现状</th><th>计划改动</th><th>保留的行为</th></tr></thead>
+            <tbody>
+              <tr><td><a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/23b7b6566390e6a93e7d4b4d79cfdf26907076c7/src/config.ts#L14-L39">src/config.ts</a></td><td>新增群范围和群规则表格，校验重复项并迁移旧字段。</td><td>最低等级默认 3，额外审核人继续使用平台前缀。</td></tr>
+              <tr><td><a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/23b7b6566390e6a93e7d4b4d79cfdf26907076c7/src/platform.ts#L50-L75">src/platform.ts</a><br><a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/23b7b6566390e6a93e7d4b4d79cfdf26907076c7/src/index.ts#L15-L25">src/index.ts</a></td><td>同一处解析群规则。实现消息角色识别与 OneBot 复核，设定查询超时。</td><td>继续过滤私聊和其他平台，接到入群申请时只看群范围，不查申请人的管理身份。</td></tr>
+              <tr><td>拟新增 <code>src/permissions.ts</code></td><td>统一等级、名单和角色判断。仅对可信群消息启用角色路径，默认拒绝未知入口。</td><td>不写全局 authority，不持久化角色，不把上一次消息的权限转给按钮。</td></tr>
+              <tr><td><a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/23b7b6566390e6a93e7d4b4d79cfdf26907076c7/src/commands.ts#L52-L93">src/commands.ts</a></td><td>列表、详情、同意、拒绝、QQ 同步以及<a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/23b7b6566390e6a93e7d4b4d79cfdf26907076c7/src/commands.ts#L96-L107">引用回复</a>调用统一判断。<a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/23b7b6566390e6a93e7d4b4d79cfdf26907076c7/src/commands.ts#L59-L71">状态</a>分开显示消息与按钮。</td><td>停用群可查状态，不能查看申请或执行审批。继续排除自身、机器人与已停用用户。</td></tr>
+              <tr><td><a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/23b7b6566390e6a93e7d4b4d79cfdf26907076c7/src/qq-markdown.ts#L15-L27">src/qq-markdown.ts</a><br><a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/23b7b6566390e6a93e7d4b4d79cfdf26907076c7/src/commands.ts#L23-L49">按钮处理</a></td><td>给仅能用群身份审批的人提供正确指令提示，区分同意和拒绝。</td><td>保留按钮指纹、交互回执与数据库鉴权。回执只确认收到点击。</td></tr>
+              <tr><td><a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/23b7b6566390e6a93e7d4b4d79cfdf26907076c7/src/approval.ts#L121-L144">src/approval.ts</a><br><a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/23b7b6566390e6a93e7d4b4d79cfdf26907076c7/src/store.ts#L92-L112">src/store.ts</a></td><td>沿用现有领取和审批流程，无需新增角色数据表。角色核验应在领取申请前完成。</td><td>只处理本机器人、本群、未过期的待审记录，继续调用<a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/23b7b6566390e6a93e7d4b4d79cfdf26907076c7/src/platform.ts#L192-L199">统一审批方法</a>。</td></tr>
+              <tr><td><a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/23b7b6566390e6a93e7d4b4d79cfdf26907076c7/test/approval.test.cjs#L75-L133">test/approval.test.cjs</a></td><td>补充角色、查询失败、范围迁移及管理员任免测试。同步更新 README 和 Usage。</td><td>保留现有<a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/23b7b6566390e6a93e7d4b4d79cfdf26907076c7/test/approval.test.cjs#L249-L325">按钮与并发测试</a>，确保未启用新功能的群体验不变。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="two">
+          <figure>
+            <pre><em>入群审批 状态 · 拟议回复节选</em>
+群标识　qq:GROUP_A
+本群审批　已启用
+管理身份授权　已开启
+本次消息角色　管理员
+<b>消息审批　可以（本群管理员）</b>
+按钮审批　请改用指令或引用回复</pre>
+            <figcaption>示例为仅靠本群身份获得消息权限的 QQ 用户。</figcaption>
+          </figure>
+          <div>
+            <h3>避免状态回复造成误解</h3>
+            <p>角色字段没收到时显示「本条消息未提供群角色」。若已达到等级门槛，仍应显示「可以（Koishi 等级）」。</p>
+            <p>关闭 Markdown 时显示「按钮未启用」。OneBot 省略按钮这一行。状态只展示当前人的权限来源，不公开其他审核人名单。</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="tests">
+        <h2><span>08</span>测试与验收顺序</h2>
+        <p><strong>先验证角色，再验证审批。</strong> 用专门的测试群和测试申请，准备群主、管理员、普通成员三个账号。先让三个账号都低于等级门槛且不在额外名单中，排除原有授权干扰。</p>
+        <div class="table">
+          <table class="steps">
+            <thead><tr><th>场景</th><th>操作</th><th>预期结果</th></tr></thead>
+            <tbody>
+              <tr><td>01　角色传递</td><td>三人分别发送 <code>@机器人 入群审批 状态</code>。QQ 测仅 @ 和全量两种模式，OneBot 对照协议端。</td><td>对照原始 <code>author.member_role</code> 或 <code>sender.role</code> 与 Satori 角色。缺失时显示无法确认。</td></tr>
+              <tr><td>02　按群隔离</td><td>甲群开启，乙群关闭，同一管理员分别发编号指令。再把乙群移出仅表内模式的名单。</td><td>只在甲群获得角色权限。乙群停用后即使原审核人也只能查状态，停发新通知。</td></tr>
+              <tr><td>03　引用与伪装</td><td>普通成员 @ 群主、引用管理员消息或复制通知。管理员引用真实原通知，另试无引用的 <code>y</code>。</td><td>伪造不生效。仅匹配授权人明确引用的本群原通知，无引用不能猜测最近一条申请。</td></tr>
+              <tr><td>04　按钮及原有权限</td><td>管理员与原有审核人分别点击。检查错群、过期按钮、伪造编号和重新启用前的旧通知。</td><td>仅靠管理身份不能从回调通过。原权限仍有效，按钮必须匹配当前申请指纹，异常回调不提交。</td></tr>
+              <tr><td>05　任免与缓存</td><td>对同一人先升任再卸任，每次重新发消息。模拟 OneBot 角色冲突、匿名、查询超时和旧缓存。</td><td>无插件权限残留。新消息显示普通成员或复核失败就不授予角色权限。协议端持续返回旧身份时停止该群试点。</td></tr>
+              <tr><td>06　旧配置</td><td>覆盖关闭、开启、空白名单、裸群号、同名跨平台群、无效与重复规则。</td><td>升级后可用范围不扩大，不凭旧条目自动授权。新旧配置冲突不可静默放开全部群。</td></tr>
+              <tr><td>07　并发与平台错误</td><td>两位审核人分别用按钮、指令处理同一申请。模拟机器人失去管理权和平台超时。</td><td>并发只提交一次。未获平台确认时提示核对，不能提示成功或盲目重发。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note"><strong>试点与回退。</strong> 先只给一个测试群勾选角色授权。确认任免、群隔离、通知与按钮行为后再扩大范围。异常时取消该群勾选，保留现有授权。记录平台、适配器版本、事件名、角色和授权结果即可，勿保存完整事件、验证答案、令牌或真实 OpenID。</div>
+      </section>
+
+      <section id="links">
+        <h2><span>09</span>资料索引与版本</h2>
+        <p>腾讯官网便于查看当前规则。两份社区文档快照和下列源码链接固定到具体提交及行号，便于回看本次调研依据。若文档版本发生差异，优先核对腾讯当前的对应接口说明。</p>
+        <div class="table">
+          <table>
+            <thead><tr><th>来源</th><th>直接跳转</th></tr></thead>
+            <tbody>
+              <tr><td>腾讯官方文档</td><td><a href="https://bot.q.qq.com/wiki/develop/api-v2/autogen/event/group_at_message_create.html">群 @ 消息</a> · <a href="https://bot.q.qq.com/wiki/develop/api-v2/autogen/event/group_message_create.html">全量群消息</a> · <a href="https://bot.q.qq.com/wiki/develop/api-v2/autogen/api/v2_groups_group_openid_members_member_openid.get.html">获取群成员信息</a> · <a href="https://bot.q.qq.com/wiki/develop/api-v2/autogen/event/group_member_role_change.html">角色变更</a> · <a href="https://bot.q.qq.com/wiki/develop/api-v2/autogen/event/interaction_create.html">互动事件</a> · <a href="https://bot.q.qq.com/wiki/develop/api-v2/autogen/api/v2_groups_group_openid_messages.post.html">发送群聊消息</a></td></tr>
+              <tr><td>bot-docs <small>037f0f1</small></td><td><a href="https://github.com/YS-zdck/bot-docs/blob/037f0f182fde893644044b0bcf3c685093502865/docs/develop/api-v2/server-inter/message/send-receive/event.md?plain=1#L161-L170">消息发送者</a> · <a href="https://github.com/YS-zdck/bot-docs/blob/037f0f182fde893644044b0bcf3c685093502865/docs/develop/api-v2/server-inter/message/send-receive/event.md?plain=1#L238-L251">全量模式</a> · <a href="https://github.com/YS-zdck/bot-docs/blob/037f0f182fde893644044b0bcf3c685093502865/docs/develop/api-v2/server-inter/group/manage/get-member.md?plain=1#L5-L15">内邀说明</a> · <a href="https://github.com/YS-zdck/bot-docs/blob/037f0f182fde893644044b0bcf3c685093502865/docs/develop/api-v2/server-inter/group/manage/get-member.md?plain=1#L54-L58">11253</a> · <a href="https://github.com/YS-zdck/bot-docs/blob/037f0f182fde893644044b0bcf3c685093502865/docs/develop/api-v2/server-inter/message/trans/msg-btn.md?plain=1#L252-L270">点击者字段</a></td></tr>
+              <tr><td>adapter-qq-crack-qqwiki <small>1.55.1 · 3837963</small></td><td><a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack-qqwiki/blob/383796387dee681cf9e3dd7f32e288423cc54958/%E6%9C%8D%E5%8A%A1%E7%AB%AF%E6%8E%A5%E5%8F%A3/%E6%B6%88%E6%81%AF%E6%94%B6%E5%8F%91/%E7%BE%A4%E8%81%8A%E6%B6%88%E6%81%AF/%E4%BA%8B%E4%BB%B6/%E7%BE%A4@%E6%9C%BA%E5%99%A8%E4%BA%BA%E6%B6%88%E6%81%AF.md?plain=1#L29-L40">GroupUser</a> · <a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack-qqwiki/blob/383796387dee681cf9e3dd7f32e288423cc54958/%E6%9C%8D%E5%8A%A1%E7%AB%AF%E6%8E%A5%E5%8F%A3/%E6%B6%88%E6%81%AF%E6%94%B6%E5%8F%91/%E7%BE%A4%E8%81%8A%E6%B6%88%E6%81%AF/%E4%BA%8B%E4%BB%B6/%E7%BE%A4@%E6%9C%BA%E5%99%A8%E4%BA%BA%E6%B6%88%E6%81%AF.md?plain=1#L268-L274">群主样例</a> · <a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack-qqwiki/blob/383796387dee681cf9e3dd7f32e288423cc54958/%E6%9C%8D%E5%8A%A1%E7%AB%AF%E6%8E%A5%E5%8F%A3/%E6%B6%88%E6%81%AF%E6%94%B6%E5%8F%91/%E7%BE%A4%E8%81%8A%E6%B6%88%E6%81%AF/%E4%BA%8B%E4%BB%B6/%E7%BE%A4%E6%B6%88%E6%81%AF%EF%BC%88%E5%85%A8%E9%87%8F%E6%A8%A1%E5%BC%8F%EF%BC%89.md?plain=1#L271-L277">管理员样例</a> · <a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack-qqwiki/blob/383796387dee681cf9e3dd7f32e288423cc54958/%E6%9C%8D%E5%8A%A1%E7%AB%AF%E6%8E%A5%E5%8F%A3/%E7%BE%A4%E8%81%8A%E7%AE%A1%E7%90%86/%E6%8E%A5%E5%8F%A3/%E7%BE%A4%E6%88%90%E5%91%98%E7%AE%A1%E7%90%86/%E8%8E%B7%E5%8F%96%E7%BE%A4%E6%88%90%E5%91%98%E4%BF%A1%E6%81%AF.md?plain=1#L3-L15">成员查询</a> · <a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack-qqwiki/blob/383796387dee681cf9e3dd7f32e288423cc54958/%E6%9C%8D%E5%8A%A1%E7%AB%AF%E6%8E%A5%E5%8F%A3/%E7%BE%A4%E8%81%8A%E7%AE%A1%E7%90%86/%E6%8E%A5%E5%8F%A3/%E7%BE%A4%E6%88%90%E5%91%98%E7%AE%A1%E7%90%86/%E8%8E%B7%E5%8F%96%E7%BE%A4%E6%88%90%E5%91%98%E4%BF%A1%E6%81%AF.md?plain=1#L78-L84">权限错误</a> · <a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack-qqwiki/blob/383796387dee681cf9e3dd7f32e288423cc54958/%E6%9C%8D%E5%8A%A1%E7%AB%AF%E6%8E%A5%E5%8F%A3/%E6%B6%88%E6%81%AF%E6%94%B6%E5%8F%91/%E7%BE%A4%E8%81%8A%E6%B6%88%E6%81%AF/%E5%8F%91%E9%80%81%E7%BE%A4%E8%81%8A%E6%B6%88%E6%81%AF.md?plain=1#L101-L106">按钮权限</a> · <a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack-qqwiki/blob/383796387dee681cf9e3dd7f32e288423cc54958/%E6%9C%8D%E5%8A%A1%E7%AB%AF%E6%8E%A5%E5%8F%A3/%E6%B6%88%E6%81%AF%E6%94%B6%E5%8F%91/%E6%B6%88%E6%81%AF%E4%BA%A4%E4%BA%92/%E6%8C%89%E9%92%AE%E4%BA%92%E5%8A%A8/%E4%BA%92%E5%8A%A8%E4%BA%8B%E4%BB%B6.md?plain=1#L14-L30">回调结构</a></td></tr>
+              <tr><td>adapter-qq-crack <small>1.0.37 · d2f5a85 / 1.0.38 · 90019b0</small></td><td><a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/d2f5a85eae27d7a4b5ded7e7debf9e70b536164a/src/utils.ts#L322-L335">本地上游映射</a> · <a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/90019b0053e1364ec74f63ff907b3067bf1cfb18/src/message/decode.ts#L340-L357">新版映射</a> · <a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/90019b0053e1364ec74f63ff907b3067bf1cfb18/src/bot/index.ts#L236-L239">成员查询封装</a> · <a href="https://github.com/koishi-shangxue-plugins/koishi-plugin-adapter-qq-crack/blob/90019b0053e1364ec74f63ff907b3067bf1cfb18/src/message/decode.ts#L626-L648">按钮解析</a></td></tr>
+              <tr><td>OneBot 11 / NapCat <small>d4456ee / 98d781d</small></td><td><a href="https://github.com/botuniverse/onebot-11/blob/d4456ee706f9ada9c2dfde56a2bcfc69752600e4/event/message.md?plain=1#L70-L84">消息可靠性说明</a> · <a href="https://github.com/botuniverse/onebot-11/blob/d4456ee706f9ada9c2dfde56a2bcfc69752600e4/api/public.md?plain=1#L394-L418">查询与缓存</a> · <a href="https://github.com/NapNeko/NapCatQQ/blob/98d781d19815d1625b24d717ce280ecf0a4f6d0c/packages/napcat-onebot/api/msg.ts#L1164-L1174">群消息上报</a> · <a href="https://github.com/NapNeko/NapCatQQ/blob/98d781d19815d1625b24d717ce280ecf0a4f6d0c/packages/napcat-onebot/action/group/GetGroupMemberInfo.ts#L41-L67">协议端查询</a></td></tr>
+              <tr><td>adapter-onebot / Satori <small>6.9.5 · 4109eb9 / 551dbd3</small></td><td><a href="https://github.com/koishijs/koishi-plugin-adapter-onebot/blob/4109eb95c34e53d5bdacfeb4970ce26a1e17b0de/src/utils.ts#L112-L117">sender 解析</a> · <a href="https://github.com/koishijs/koishi-plugin-adapter-onebot/blob/4109eb95c34e53d5bdacfeb4970ce26a1e17b0de/src/utils.ts#L16-L20">角色转换</a> · <a href="https://github.com/koishijs/koishi-plugin-adapter-onebot/blob/4109eb95c34e53d5bdacfeb4970ce26a1e17b0de/src/types.ts#L488-L492">成员查询</a> · <a href="https://github.com/satorijs/satori/blob/551dbd328baf44746d9fc274d6eb49d219cfeba1/packages/protocol/src/index.ts#L277-L285">Satori 角色数组</a>。工作区安装的 6.9.4 也有同样的消息角色映射。</td></tr>
+              <tr><td>入群审批插件 <small>0.2.2-beta.6 · 23b7b65</small></td><td><a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/23b7b6566390e6a93e7d4b4d79cfdf26907076c7/src/commands.ts#L15-L21">原权限判断</a> · <a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/23b7b6566390e6a93e7d4b4d79cfdf26907076c7/src/commands.ts#L52-L93">指令</a> · <a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/23b7b6566390e6a93e7d4b4d79cfdf26907076c7/src/commands.ts#L96-L107">引用回复</a> · <a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/23b7b6566390e6a93e7d4b4d79cfdf26907076c7/src/commands.ts#L23-L49">按钮鉴权</a> · <a href="https://github.com/VincentZyuApps/koishi-plugin-qq-onebot-guild-request-approval-vincentzyu/blob/23b7b6566390e6a93e7d4b4d79cfdf26907076c7/src/approval.ts#L121-L144">审批执行</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <footer><span>入群审批 · 权限设计提案　2026-12-23</span><a href="#top">返回开头 ↑</a></footer>
+    </main>
+  </div>
+  <script>
+    const el = id => document.getElementById(id)
+    const inputs = ['range', 'rule', 'entry', 'base', 'role', 'check'].map(el)
+    const presets = {
+      qq: ['all','on','qq','none','admin','same'],
+      click: ['all','on','button','none','admin','same'],
+      extra: ['all','on','button','extra','member','same'],
+      retired: ['all','on','ob','none','admin','change'],
+      excluded: ['listed','absent','qq','level','owner','same']
+    }
+    function show(mode, title, reason) {
+      el('decision').dataset.mode = mode
+      el('verdict').textContent = title
+      el('explain').textContent = reason
+    }
+    let previousRole = 'admin'
+    function preview() {
+      const entry = el('entry').value
+      const button = entry === 'button'
+      const onebot = entry === 'ob' || entry === 'obreply'
+      if (el('role').value !== 'unavailable') previousRole = el('role').value
+      el('role').disabled = button
+      el('role').value = button ? 'unavailable' : previousRole
+      const [range, rule, , base, role, check] = inputs.map(control => control.value)
+      const enabled = range === 'all' || rule !== 'absent'
+      const manages = role === 'admin' || role === 'owner'
+      el('check').disabled = !(enabled && onebot && manages && rule === 'on' && base === 'none')
+      if (!enabled) return show('off','本群未启用','仅表内群模式下，本群没有规则。原有审核人也不能审批，仍可查看状态。')
+      if (base !== 'none') return show('ok','权限通过 · 原有授权',base === 'level' ? '已达到最低 Koishi 等级，不依赖群角色。' : '操作人在额外审核人名单中，不依赖群角色。')
+      if (rule !== 'on') return show('no','未获审批权限','本群会接收申请，但没有开启群主和管理员授权，你也没有原有权限。')
+      if (button) return show('no','暂不审批 · 改用群消息','按钮回调无法确认角色。请在本群发送「@机器人 入群审批 同意 67」或对应拒绝指令。')
+      if (!manages) return show('no','未获审批权限',role === 'member' ? '本条消息的发送者是普通成员。' : '消息没有可确认的管理角色，不能根据上次发言推断。')
+      if (onebot && check !== 'same') return show('no','暂不审批 · 复核未通过',check === 'change' ? '当前群、操作人或角色与消息不一致，申请保持待审。' : '协议端无法确认该身份，申请保持待审。')
+      show('ok','权限通过 · 本群' + (role === 'owner' ? '群主' : '管理员'),onebot ? '本群允许管理身份审批，协议端复核结果一致。' : '本群已开启角色授权。直接使用这条群消息的发送者角色，不调用 QQ 成员查询接口。')
+    }
+    inputs.forEach(control => control.addEventListener('change', preview))
+    document.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => {
+      presets[btn.dataset.preset].forEach((value, index) => { inputs[index].value = value })
+      preview()
+    }))
+    preview()
+    document.querySelectorAll('table').forEach(table => {
+      const titles = Array.from(table.querySelectorAll('th'), th => th.textContent)
+      for (const row of table.tBodies[0].rows) {
+        Array.from(row.cells).slice(1).forEach((cell, i) => { cell.dataset.title = titles[i+1] })
+      }
+    })
+    const links = Array.from(document.querySelectorAll('nav a'))
+    const sections = links.map(a => document.querySelector(a.hash))
+    function highlight() {
+      const end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 3
+      const active = end ? links.length - 1 : Math.max(0, sections.filter(s => s.getBoundingClientRect().top <= 95).length - 1)
+      links.forEach((a, i) => {
+        if (i === active) a.setAttribute('aria-current','location')
+        else a.removeAttribute('aria-current')
+      })
+    }
+    window.addEventListener('scroll', highlight, { passive:true })
+    window.addEventListener('resize', highlight)
+    highlight()
+  </script>
+</body>
+</html>

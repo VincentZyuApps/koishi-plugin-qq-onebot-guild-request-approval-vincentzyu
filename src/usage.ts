@@ -16,8 +16,10 @@ ${body.trim()}
 }
 
 export const usage = `
-<h2>📨 入群审批 · QQ / OneBot</h2>
-<p>v${version} · 仅针对 <code>adapter-qq-crack</code> 和 <code>adapter-onebot</code> 开发与测试。</p>
+<h1>📨 入群审批 · QQ / OneBot</h1>
+<h2>🎯 插件版本：v${version}</h2>
+<p>仅针对 <code>adapter-qq-crack</code> 和 <code>adapter-onebot</code> 开发与测试。</p>
+
 <p>
   <a href="https://www.npmjs.com/package/${packageName}" target="_blank" rel="noopener noreferrer">
     <img src="https://img.shields.io/npm/v/${packageName}?style=flat-square&logo=npm" alt="npm version">
